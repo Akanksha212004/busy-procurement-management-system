@@ -9,3 +9,12 @@ next-env.d.ts
 *.log
 .env*
 !.env.example
+
+.aistudio/
+.next/
+node_modules/
+tsconfig.tsbuildinfo
+bun.lock
+.env
+.env.local
+.env.*.local
