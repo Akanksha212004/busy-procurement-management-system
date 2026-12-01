@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-surface":"#191c1e","on-error-container":"#93000a","on-surface-variant":"#434655","tertiary":"#943700","surface-container":"#eceef0","on-secondary-fixed-variant":"#3f465c","surface-dim":"#d8dadc","primary-fixed":"#dbe1ff","surface-container-high":"#e6e8ea","inverse-surface":"#2d3133","surface-tint":"#0053db","primary":"#004ac6","on-secondary-container":"#5c647a","surface-container-low":"#f2f4f6","error-container":"#ffdad6","on-primary-fixed":"#00174b","background":"#f7f9fb","secondary-fixed":"#dae2fd","surface-bright":"#f7f9fb","on-primary":"#ffffff","error":"#ba1a1a","primary-container":"#2563eb","secondary-fixed-dim":"#bec6e0","on-tertiary":"#ffffff","surface":"#f7f9fb","on-error":"#ffffff","inverse-primary":"#b4c5ff","on-secondary-fixed":"#131b2e","surface-variant":"#e0e3e5","on-primary-fixed-variant":"#003ea8","on-primary-container":"#eeefff","tertiary-fixed-dim":"#ffb596","on-tertiary-fixed":"#360f00","on-tertiary-fixed-variant":"#7d2d00","on-background":"#191c1e","on-tertiary-container":"#ffede6","tertiary-fixed":"#ffdbcd","secondary-container":"#dae2fd","outline":"#737686","tertiary-container":"#bc4800","surface-container-lowest":"#ffffff","surface-container-highest":"#e0e3e5","inverse-on-surface":"#eff1f3","on-secondary":"#ffffff","secondary":"#565e74","outline-variant":"#c3c6d7","primary-fixed-dim":"#b4c5ff"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xl":"2rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1.5rem","space-lg":"1.5rem","gutter":"1.25rem"},"fontFamily":{"label-md":["Inter"],"headline-lg":["Inter"],"headline-sm":["Inter"],"title-md":["Inter"],"body-lg":["Inter"],"label-lg":["Inter"],"headline-md":["Inter"],"body-sm":["Inter"],"title-lg":["Inter"],"label-sm":["Inter"],"body-md":["Inter"]},"fontSize":{"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"headline-lg":["28px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"title-md":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-lg":["15px",{"lineHeight":"22px","fontWeight":"400"}],"label-lg":["13px",{"lineHeight":"18px","fontWeight":"500"}],"headline-md":["22px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}],"title-lg":["16px",{"lineHeight":"24px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-inverse-surface text-inverse-on-surface z-50 flex flex-col pt-space-lg pb-space-xl"><div class="px-space-lg mb-space-xl flex items-center gap-space-sm"><img alt="BUSY Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsZL4mwrGD0A73DREL4BZfbdkzF9zhRSNau6JKAJIsyq0ZozqoVhIGMWg_dqvx6I0ejULv9ctPoMDAyesDZvrsNEoXh-hRP_y-aIqHa_D15PMh8cUkHyJzTfWPBxJpcAZ-R1UwXzLdVn5nq4bkOEn-wRl8BBFnbol-xeA-T62LdXtgWUed9f6mxeQc1ZYVRyVMUV5yYX29yoIvJixJ4hQCV4tQ5NrPlWXAJIPKixQ"/><span class="font-headline-sm text-headline-sm tracking-tight text-inverse-on-surface">BUSY</span></div><nav class="flex-1 px-space-md flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-bold"><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requester-dashboard" href="#"><span class="material-symbols-outlined mr-3">dashboard</span>Requester Dashboard</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="approver-dashboard" href="#"><span class="material-symbols-outlined mr-3">fact_check</span>Approver Dashboard</a><a aria-current="page" class="flex items-center px-space-md py-space-sm rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="requisitions" href="#"><span class="material-symbols-outlined mr-3">receipt_long</span>Requisitions</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="create-requisition" href="#"><span class="material-symbols-outlined mr-3">add_shopping_cart</span>Create Requisition</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="receiving" href="#"><span class="material-symbols-outlined mr-3">inventory_2</span>Receiving</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined mr-3">bar_chart</span>Analytics</a></nav></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-space-lg flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-space-xs rounded-xl w-80"><span class="material-symbols-outlined text-on-surface-variant text-lg">search</span><span class="font-body-sm text-body-sm text-on-surface-variant">Search requisitions, POs, vendors...</span></div><div class="flex items-center gap-space-md"><span class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase">REQUESTER / APPROVER</span><button class="p-space-xs rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined">notifications</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1Y6-TdnB5Hf5_hleySMnEBUelUwPv8mgMsqZzzxhzUjm0TQd73H-iM4IDu11lN9ZQjF9MgnjGd1tDimHvcAOKSQmiLm1ySZJIKseUrUrf6TJYSAX6a_cK-_lQ0Ew717oIOHpPODsYYrF4LqWuegUVGBDgofBfHscuVshds2Je4wSlhi9rnUxFVC5sMyF_UY1I01VROVOeqRG07bcYy3oHOUuUhAE4nGomgHrcTXA"/></div></header><main class="relative pt-16 bg-surface min-h-screen w-full px-space-lg py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<!-- Top Header & Action Bar -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md bg-surface-container-lowest p-space-lg rounded-xl shadow-sm">
+<div class="flex flex-col gap-space-xs min-w-0">
+<div class="flex items-center gap-space-sm font-label-md text-label-md text-on-surface-variant">
+<a class="hover:text-primary transition-colors" href="#">Requisitions</a>
+<span>/</span>
+<span class="text-on-surface font-semibold">REQ-2025-0842</span>
+</div>
+<div class="flex flex-wrap items-center gap-space-md">
+<h1 class="font-headline-md text-headline-md text-on-surface truncate">Q2 Engineering Workstation &amp; Monitor Refresh</h1>
+<span class="inline-flex items-center gap-1.5 px-space-sm py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+          Pending Approval
+        </span>
+</div>
+</div>
+<!-- Approver Action Buttons -->
+<div class="flex flex-wrap items-center gap-space-sm shrink-0">
+<button class="px-space-md py-2 rounded-xl bg-error-container text-on-error-container font-label-lg text-label-lg hover:bg-error hover:text-on-error transition-colors flex items-center gap-1.5 cursor-pointer" id="btn-reject" type="button">
+<span class="material-symbols-outlined text-lg">close</span>
+        Reject
+      </button>
+<button class="px-space-md py-2 rounded-xl bg-surface-container-high text-on-surface font-label-lg text-label-lg hover:bg-surface-container-highest transition-colors flex items-center gap-1.5 cursor-pointer" id="btn-changes" type="button">
+<span class="material-symbols-outlined text-lg">edit_note</span>
+        Request Changes
+      </button>
+<button class="px-space-lg py-2 rounded-xl bg-primary text-on-primary font-label-lg text-label-lg hover:bg-primary-container shadow-sm transition-all flex items-center gap-1.5 cursor-pointer" id="btn-approve" type="button">
+<span class="material-symbols-outlined text-lg">check_circle</span>
+        Approve Requisition
+      </button>
+</div>
+</div>
+<!-- Two-Column Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column (2/3 width -> 8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg min-w-0">
+<!-- Requisition Summary Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<h2 class="font-title-lg text-title-lg text-on-surface">Requisition Summary</h2>
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant bg-surface-container px-space-sm py-1 rounded-lg">FY25-Q2-ENG</span>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-md bg-surface-container-low p-space-md rounded-xl">
+<div class="flex flex-col gap-1 min-w-0">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Vendor</span>
+<span class="font-title-md text-title-md text-on-surface truncate">CDW Corporation</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Requester</span>
+<span class="font-title-md text-title-md text-on-surface truncate">Sarah Jenkins</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Department</span>
+<span class="font-title-md text-title-md text-on-surface truncate">Engineering</span>
+</div>
+<div class="flex flex-col gap-1 min-w-0">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Needed-By</span>
+<span class="font-title-md text-title-md text-on-surface truncate">May 15, 2025</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Business Justification</span>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            Replacement of aging 2021 workstations for 5 senior backend engineers and addition of dual 4K displays to support local containerized microservices testing, CI/CD build pipelines, and high-density code review workflows. Current hardware is out of AppleCare/Dell ProSupport warranty and experiencing thermal throttling during local Docker builds.
+          </p>
+</div>
+</section>
+<!-- Line Items Table Card -->
+<section class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="p-space-lg flex items-center justify-between">
+<h2 class="font-title-lg text-title-lg text-on-surface">Line Items (4)</h2>
+<span class="font-label-md text-label-md text-on-surface-variant">Currency: USD ($)</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low">
+<th class="py-3 px-space-lg font-label-sm text-label-sm uppercase text-on-surface-variant">SKU</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant">Description</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant text-right">Qty</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant text-right">Unit Price</th>
+<th class="py-3 px-space-lg font-label-sm text-label-sm uppercase text-on-surface-variant text-right">Subtotal</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-space-lg font-label-md text-label-md text-primary whitespace-nowrap">CDW-MBP16-M3</td>
+<td class="py-3.5 px-space-md">MacBook Pro 16" M3 Max, 64GB Unified Memory, 2TB SSD</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">3</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">$3,899.00</td>
+<td class="py-3.5 px-space-lg text-right font-semibold tabular-nums">$11,697.00</td>
+</tr>
+<tr class="bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-space-lg font-label-md text-label-md text-primary whitespace-nowrap">CDW-DEL-U3223</td>
+<td class="py-3.5 px-space-md">Dell UltraSharp 32" 4K USB-C Hub Monitor (U3223QE)</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">6</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">$849.00</td>
+<td class="py-3.5 px-space-lg text-right font-semibold tabular-nums">$5,094.00</td>
+</tr>
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-space-lg font-label-md text-label-md text-primary whitespace-nowrap">CDW-ERG-LX2</td>
+<td class="py-3.5 px-space-md">Ergotron LX Dual Stacking Monitor Arm, Tall Pole (Matte Black)</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">3</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">$379.00</td>
+<td class="py-3.5 px-space-lg text-right font-semibold tabular-nums">$1,137.00</td>
+</tr>
+<tr class="bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3.5 px-space-lg font-label-md text-label-md text-primary whitespace-nowrap">CDW-CAL-TS4</td>
+<td class="py-3.5 px-space-md">CalDigit TS4 Thunderbolt 4 Dock (18-Port, 98W Charging)</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">2</td>
+<td class="py-3.5 px-space-md text-right tabular-nums">$261.00</td>
+<td class="py-3.5 px-space-lg text-right font-semibold tabular-nums">$522.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Grand Total Footer -->
+<div class="bg-surface-container-low px-space-lg py-space-md flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Grand Total (Excl. Tax)</span>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">$18,450.00</span>
+</div>
+</section>
+</div>
+<!-- Right Column (1/3 width -> 4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg min-w-0">
+<!-- Approval & Activity Timeline Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<h2 class="font-title-lg text-title-lg text-on-surface">Approval &amp; Activity Timeline</h2>
+<div class="flex flex-col gap-space-md relative pl-6">
+<!-- Vertical Connector Line -->
+<div class="absolute left-2.5 top-2 bottom-2 w-0.5 bg-surface-container-high"></div>
+<!-- Step 1: Created -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-5 h-5 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-xs">check</span>
+</span>
+<span class="font-title-md text-title-md text-on-surface">Created by Sarah Jenkins</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Submitted requisition for Engineering</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Apr 18, 2025 • 09:42 AM</span>
+</div>
+<!-- Step 2: Budget Check -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-5 h-5 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-xs">check</span>
+</span>
+<span class="font-title-md text-title-md text-on-surface">Budget Check Passed</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Auto-verified against Q2 CapEx ($42k remaining)</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Apr 18, 2025 • 09:43 AM</span>
+</div>
+<!-- Step 3: Pending VP Approval -->
+<div class="relative flex flex-col gap-0.5">
+<span class="absolute -left-6 top-1 w-5 h-5 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+</span>
+<span class="font-title-md text-title-md text-tertiary">Pending VP Approval</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Assigned to Marcus Vance (VP Engineering)</span>
+<span class="font-label-sm text-label-sm text-outline mt-0.5">Current Stage • SLA: 24h</span>
+</div>
+</div>
+</section>
+<!-- Comments Card -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h2 class="font-title-lg text-title-lg text-on-surface">Comments</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full" id="comment-count">2</span>
+</div>
+<div class="flex flex-col gap-space-md" id="comments-list">
+<!-- Comment 1 -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-title-md text-title-md text-on-surface">Sarah Jenkins</span>
+<span class="font-label-sm text-label-sm text-outline">Apr 18, 09:45 AM</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              Confirmed with CDW rep that all 3 MacBook Pros are in stock at the Chicago warehouse for 2-day delivery once PO is issued.
+            </p>
+</div>
+<!-- Comment 2 -->
+<div class="bg-surface-container-low p-space-md rounded-xl flex flex-col gap-1.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-title-md text-title-md text-on-surface">Elena Rostova (Finance)</span>
+<span class="font-label-sm text-label-sm text-outline">Apr 18, 11:12 AM</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+              GL code 6410-ENG-HW verified. Ready for final VP sign-off.
+            </p>
+</div>
+</div>
+<!-- Post Comment Input Box -->
+<form class="flex flex-col gap-space-sm pt-space-xs" id="comment-form">
+<textarea class="w-full rounded-xl bg-surface-container-low p-space-sm font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container transition-colors resize-none" id="comment-input" placeholder="Add an internal note or question..." rows="2"></textarea>
+<div class="flex justify-end">
+<button class="px-space-md py-1.5 rounded-xl bg-secondary text-on-secondary font-label-lg text-label-lg hover:bg-primary hover:text-on-primary transition-colors cursor-pointer" type="submit">
+              Post Comment
+            </button>
+</div>
+</form>
+</section>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    const commentForm = document.getElementById('comment-form');
+    const commentInput = document.getElementById('comment-input');
+    const commentsList = document.getElementById('comments-list');
+    const commentCount = document.getElementById('comment-count');
+
+    if (commentForm && commentInput && commentsList && commentCount) {
+      commentForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const text = commentInput.value.trim();
+        if (!text) return;
+
+        const item = document.createElement('div');
+        item.className = 'bg-surface-container-low p-space-md rounded-xl flex flex-col gap-1.5';
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-title-md text-title-md text-on-surface">Marcus Vance</span>
+            <span class="font-label-sm text-label-sm text-outline">Just now</span>
+          </div>
+          <p class="font-body-sm text-body-sm text-on-surface-variant"></p>
+        `;
+        item.querySelector('p').textContent = text;
+        commentsList.appendChild(item);
+        commentCount.textContent = commentsList.children.length;
+        commentInput.value = '';
+      });
+    }
+
+    const approveBtn = document.getElementById('btn-approve');
+    if (approveBtn) {
+      approveBtn.addEventListener('click', function () {
+        approveBtn.innerHTML = '<span class="material-symbols-outlined text-lg">verified</span> Approved';
+        approveBtn.classList.remove('bg-primary', 'hover:bg-primary-container');
+        approveBtn.classList.add('bg-secondary', 'cursor-default');
+        approveBtn.disabled = true;
+      });
+    }
+  })();
+</script></main></div></body></html>

@@ -1,0 +1,6 @@
+{
+  "name": "BUSY Procurement",
+  "description": "Enterprise procurement frontend with Requester & Approver dashboards, purchase requisitions, goods receiving, and spend analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

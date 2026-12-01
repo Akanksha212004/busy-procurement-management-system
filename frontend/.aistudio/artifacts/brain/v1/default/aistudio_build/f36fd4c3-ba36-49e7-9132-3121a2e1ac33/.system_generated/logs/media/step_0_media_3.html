@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-surface":"#191c1e","on-error-container":"#93000a","on-surface-variant":"#434655","tertiary":"#943700","surface-container":"#eceef0","on-secondary-fixed-variant":"#3f465c","surface-dim":"#d8dadc","primary-fixed":"#dbe1ff","surface-container-high":"#e6e8ea","inverse-surface":"#2d3133","surface-tint":"#0053db","primary":"#004ac6","on-secondary-container":"#5c647a","surface-container-low":"#f2f4f6","error-container":"#ffdad6","on-primary-fixed":"#00174b","background":"#f7f9fb","secondary-fixed":"#dae2fd","surface-bright":"#f7f9fb","on-primary":"#ffffff","error":"#ba1a1a","primary-container":"#2563eb","secondary-fixed-dim":"#bec6e0","on-tertiary":"#ffffff","surface":"#f7f9fb","on-error":"#ffffff","inverse-primary":"#b4c5ff","on-secondary-fixed":"#131b2e","surface-variant":"#e0e3e5","on-primary-fixed-variant":"#003ea8","on-primary-container":"#eeefff","tertiary-fixed-dim":"#ffb596","on-tertiary-fixed":"#360f00","on-tertiary-fixed-variant":"#7d2d00","on-background":"#191c1e","on-tertiary-container":"#ffede6","tertiary-fixed":"#ffdbcd","secondary-container":"#dae2fd","outline":"#737686","tertiary-container":"#bc4800","surface-container-lowest":"#ffffff","surface-container-highest":"#e0e3e5","inverse-on-surface":"#eff1f3","on-secondary":"#ffffff","secondary":"#565e74","outline-variant":"#c3c6d7","primary-fixed-dim":"#b4c5ff"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xl":"2rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1.5rem","space-lg":"1.5rem","gutter":"1.25rem"},"fontFamily":{"label-md":["Inter"],"headline-lg":["Inter"],"headline-sm":["Inter"],"title-md":["Inter"],"body-lg":["Inter"],"label-lg":["Inter"],"headline-md":["Inter"],"body-sm":["Inter"],"title-lg":["Inter"],"label-sm":["Inter"],"body-md":["Inter"]},"fontSize":{"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"headline-lg":["28px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"title-md":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-lg":["15px",{"lineHeight":"22px","fontWeight":"400"}],"label-lg":["13px",{"lineHeight":"18px","fontWeight":"500"}],"headline-md":["22px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}],"title-lg":["16px",{"lineHeight":"24px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-inverse-surface text-inverse-on-surface z-50 flex flex-col pt-space-lg pb-space-xl"><div class="px-space-lg mb-space-xl flex items-center gap-space-sm"><img alt="BUSY Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsZL4mwrGD0A73DREL4BZfbdkzF9zhRSNau6JKAJIsyq0ZozqoVhIGMWg_dqvx6I0ejULv9ctPoMDAyesDZvrsNEoXh-hRP_y-aIqHa_D15PMh8cUkHyJzTfWPBxJpcAZ-R1UwXzLdVn5nq4bkOEn-wRl8BBFnbol-xeA-T62LdXtgWUed9f6mxeQc1ZYVRyVMUV5yYX29yoIvJixJ4hQCV4tQ5NrPlWXAJIPKixQ"/><span class="font-headline-sm text-headline-sm tracking-tight text-inverse-on-surface">BUSY</span></div><nav class="flex-1 px-space-md flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-bold"><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requester-dashboard" href="#"><span class="material-symbols-outlined mr-3">dashboard</span>Requester Dashboard</a><a aria-current="page" class="flex items-center px-space-md py-space-sm rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="approver-dashboard" href="#"><span class="material-symbols-outlined mr-3">fact_check</span>Approver Dashboard</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requisitions" href="#"><span class="material-symbols-outlined mr-3">receipt_long</span>Requisitions</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="create-requisition" href="#"><span class="material-symbols-outlined mr-3">add_shopping_cart</span>Create Requisition</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="receiving" href="#"><span class="material-symbols-outlined mr-3">inventory_2</span>Receiving</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined mr-3">bar_chart</span>Analytics</a></nav></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-space-lg flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-space-xs rounded-xl w-80"><span class="material-symbols-outlined text-on-surface-variant text-lg">search</span><span class="font-body-sm text-body-sm text-on-surface-variant">Search requisitions, POs, vendors...</span></div><div class="flex items-center gap-space-md"><span class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase">REQUESTER / APPROVER</span><button class="p-space-xs rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined">notifications</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1Y6-TdnB5Hf5_hleySMnEBUelUwPv8mgMsqZzzxhzUjm0TQd73H-iM4IDu11lN9ZQjF9MgnjGd1tDimHvcAOKSQmiLm1ySZJIKseUrUrf6TJYSAX6a_cK-_lQ0Ew717oIOHpPODsYYrF4LqWuegUVGBDgofBfHscuVshds2Je4wSlhi9rnUxFVC5sMyF_UY1I01VROVOeqRG07bcYy3oHOUuUhAE4nGomgHrcTXA"/></div></header><main class="relative pt-16 bg-surface min-h-screen w-full px-space-lg py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-full">Approver Workspace</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Q2 Fiscal Cycle • FY 2025</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Approver Dashboard</h1>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-low transition-colors" id="policy-settings-btn" type="button">
+<span class="material-symbols-outlined text-lg text-on-surface-variant">tune</span>
+<span>Approval Policy Settings</span>
+</button>
+</div>
+</div>
+<!-- 4 KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter">
+<!-- KPI 1: Pending My Approval -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Pending My Approval</span>
+<div class="w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">pending_actions</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-on-surface" id="kpi-pending-count">12</span>
+<span class="font-label-md text-label-md text-primary bg-primary-fixed/60 px-space-sm py-space-xs rounded-full">$46,890 total</span>
+</div>
+</div>
+<!-- KPI 2: Approved This Week -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Approved This Week</span>
+<div class="w-10 h-10 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-on-surface" id="kpi-approved-count">29</span>
+<span class="font-label-md text-label-md text-on-secondary-container flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-base">trending_up</span>
+          +14% vs last wk
+        </span>
+</div>
+</div>
+<!-- KPI 3: Avg. Approval Time -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Avg. Approval Time</span>
+<div class="w-10 h-10 rounded-xl bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">schedule</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-on-surface">4.2 hrs</span>
+<span class="font-label-md text-label-md text-on-surface-variant">SLA target: 8.0 hrs</span>
+</div>
+</div>
+<!-- KPI 4: Overdue / Urgent -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col justify-between gap-space-md hover:shadow-md transition-shadow">
+<div class="flex items-start justify-between gap-space-sm">
+<span class="font-label-lg text-label-lg text-on-surface-variant">Overdue / Urgent</span>
+<div class="w-10 h-10 rounded-xl bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">priority_high</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between gap-space-sm">
+<span class="font-headline-lg text-headline-lg text-error" id="kpi-urgent-count">3</span>
+<span class="font-label-md text-label-md text-on-error-container bg-error-container px-space-sm py-space-xs rounded-full">Action required</span>
+</div>
+</div>
+</div>
+<!-- Main Content Grid: Queue Table (8 cols) + Approval Statistics (4 cols) on xl, stacked on smaller -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter items-start">
+<!-- Pending Approval Queue Table -->
+<section class="xl:col-span-8 bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="p-space-lg bg-surface-container-lowest flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Pending Approval Queue</h2>
+<span class="font-label-md text-label-md bg-surface-container text-on-surface-variant px-space-sm py-space-xs rounded-full" id="queue-badge">6 shown</span>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-low p-space-xs rounded-xl">
+<button class="filter-btn px-space-sm py-space-xs rounded-lg font-label-md text-label-md bg-surface-container-lowest text-on-surface shadow-sm transition-all" data-filter="all" type="button">All</button>
+<button class="filter-btn px-space-sm py-space-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="urgent" type="button">Urgent</button>
+<button class="filter-btn px-space-sm py-space-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" data-filter="high" type="button">High Value</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low">
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant whitespace-nowrap">Priority</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant whitespace-nowrap">Req ID</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant">Title</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant whitespace-nowrap">Requester &amp; Dept</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant whitespace-nowrap">Vendor</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant text-right whitespace-nowrap">Amount</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant whitespace-nowrap">Submitted</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm uppercase text-on-surface-variant text-right whitespace-nowrap">Actions</th>
+</tr>
+</thead>
+<tbody id="approval-queue-body">
+<!-- Row 1 -->
+<tr class="queue-row hover:bg-surface-container-low/60 transition-colors" data-amount="14500" data-priority="urgent">
+<td class="py-space-md px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-error-container text-on-error-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+                  Overdue
+                </span>
+</td>
+<td class="py-space-md px-space-md font-label-lg text-label-lg text-primary whitespace-nowrap">REQ-2025-0841</td>
+<td class="py-space-md px-space-md min-w-[180px]">
+<div class="font-title-md text-title-md text-on-surface truncate max-w-[210px]">AWS Enterprise Cloud Reserve</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Annual compute commitment</div>
+</td>
+<td class="py-space-md px-space-md whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Elena Rostova</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Cloud Infrastructure</div>
+</td>
+<td class="py-space-md px-space-md font-body-md text-body-md text-on-surface whitespace-nowrap">Amazon Web Services</td>
+<td class="py-space-md px-space-md font-title-md text-title-md text-on-surface text-right whitespace-nowrap">$14,500.00</td>
+<td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">May 11, 2025</td>
+<td class="py-space-md px-space-md text-right whitespace-nowrap">
+<div class="inline-flex items-center justify-end gap-space-xs">
+<button class="action-approve px-space-sm py-space-xs rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">Approve</button>
+<button class="action-reject px-space-sm py-space-xs rounded-lg bg-error-container/60 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-colors" type="button">Reject</button>
+<button class="action-review px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">Review</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="queue-row bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors" data-amount="9800" data-priority="urgent">
+<td class="py-space-md px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                  Urgent
+                </span>
+</td>
+<td class="py-space-md px-space-md font-label-lg text-label-lg text-primary whitespace-nowrap">REQ-2025-0844</td>
+<td class="py-space-md px-space-md min-w-[180px]">
+<div class="font-title-md text-title-md text-on-surface truncate max-w-[210px]">SOC2 Type II Audit Renewal</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Compliance &amp; penetration test</div>
+</td>
+<td class="py-space-md px-space-md whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Marcus Vance</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Information Security</div>
+</td>
+<td class="py-space-md px-space-md font-body-md text-body-md text-on-surface whitespace-nowrap">Vanta Assurance</td>
+<td class="py-space-md px-space-md font-title-md text-title-md text-on-surface text-right whitespace-nowrap">$9,800.00</td>
+<td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">May 12, 2025</td>
+<td class="py-space-md px-space-md text-right whitespace-nowrap">
+<div class="inline-flex items-center justify-end gap-space-xs">
+<button class="action-approve px-space-sm py-space-xs rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">Approve</button>
+<button class="action-reject px-space-sm py-space-xs rounded-lg bg-error-container/60 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-colors" type="button">Reject</button>
+<button class="action-review px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">Review</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="queue-row hover:bg-surface-container-low/60 transition-colors" data-amount="8450" data-priority="high">
+<td class="py-space-md px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  High
+                </span>
+</td>
+<td class="py-space-md px-space-md font-label-lg text-label-lg text-primary whitespace-nowrap">REQ-2025-0847</td>
+<td class="py-space-md px-space-md min-w-[180px]">
+<div class="font-title-md text-title-md text-on-surface truncate max-w-[210px]">MacBook Pro M4 Workstations (x4)</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">New engineering hires</div>
+</td>
+<td class="py-space-md px-space-md whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Priya Nair</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Product Engineering</div>
+</td>
+<td class="py-space-md px-space-md font-body-md text-body-md text-on-surface whitespace-nowrap">Apple Business</td>
+<td class="py-space-md px-space-md font-title-md text-title-md text-on-surface text-right whitespace-nowrap">$8,450.00</td>
+<td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">May 13, 2025</td>
+<td class="py-space-md px-space-md text-right whitespace-nowrap">
+<div class="inline-flex items-center justify-end gap-space-xs">
+<button class="action-approve px-space-sm py-space-xs rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">Approve</button>
+<button class="action-reject px-space-sm py-space-xs rounded-lg bg-error-container/60 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-colors" type="button">Reject</button>
+<button class="action-review px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">Review</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="queue-row bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors" data-amount="5600" data-priority="normal">
+<td class="py-space-md px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  Standard
+                </span>
+</td>
+<td class="py-space-md px-space-md font-label-lg text-label-lg text-primary whitespace-nowrap">REQ-2025-0849</td>
+<td class="py-space-md px-space-md min-w-[180px]">
+<div class="font-title-md text-title-md text-on-surface truncate max-w-[210px]">Q2 Executive Summit Catering</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">3-day leadership offsite</div>
+</td>
+<td class="py-space-md px-space-md whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">David Chen</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">People Operations</div>
+</td>
+<td class="py-space-md px-space-md font-body-md text-body-md text-on-surface whitespace-nowrap">atelier Events Co.</td>
+<td class="py-space-md px-space-md font-title-md text-title-md text-on-surface text-right whitespace-nowrap">$5,600.00</td>
+<td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">May 13, 2025</td>
+<td class="py-space-md px-space-md text-right whitespace-nowrap">
+<div class="inline-flex items-center justify-end gap-space-xs">
+<button class="action-approve px-space-sm py-space-xs rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">Approve</button>
+<button class="action-reject px-space-sm py-space-xs rounded-lg bg-error-container/60 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-colors" type="button">Reject</button>
+<button class="action-review px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">Review</button>
+</div>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="queue-row hover:bg-surface-container-low/60 transition-colors" data-amount="4940" data-priority="high">
+<td class="py-space-md px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  High
+                </span>
+</td>
+<td class="py-space-md px-space-md font-label-lg text-label-lg text-primary whitespace-nowrap">REQ-2025-0852</td>
+<td class="py-space-md px-space-md min-w-[180px]">
+<div class="font-title-md text-title-md text-on-surface truncate max-w-[210px]">Figma Organization Seat Expansion</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">12 additional design seats</div>
+</td>
+<td class="py-space-md px-space-md whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Sofia Morales</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Design Systems</div>
+</td>
+<td class="py-space-md px-space-md font-body-md text-body-md text-on-surface whitespace-nowrap">Figma Inc.</td>
+<td class="py-space-md px-space-md font-title-md text-title-md text-on-surface text-right whitespace-nowrap">$4,940.00</td>
+<td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">May 14, 2025</td>
+<td class="py-space-md px-space-md text-right whitespace-nowrap">
+<div class="inline-flex items-center justify-end gap-space-xs">
+<button class="action-approve px-space-sm py-space-xs rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">Approve</button>
+<button class="action-reject px-space-sm py-space-xs rounded-lg bg-error-container/60 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-colors" type="button">Reject</button>
+<button class="action-review px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">Review</button>
+</div>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="queue-row bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors" data-amount="3600" data-priority="normal">
+<td class="py-space-md px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  Standard
+                </span>
+</td>
+<td class="py-space-md px-space-md font-label-lg text-label-lg text-primary whitespace-nowrap">REQ-2025-0855</td>
+<td class="py-space-md px-space-md min-w-[180px]">
+<div class="font-title-md text-title-md text-on-surface truncate max-w-[210px]">Ergonomic Standing Desks (x6)</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Austin HQ Floor 4</div>
+</td>
+<td class="py-space-md px-space-md whitespace-nowrap">
+<div class="font-body-md text-body-md text-on-surface">Liam O'Connor</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Workplace &amp; Facilities</div>
+</td>
+<td class="py-space-md px-space-md font-body-md text-body-md text-on-surface whitespace-nowrap">Herman Miller</td>
+<td class="py-space-md px-space-md font-title-md text-title-md text-on-surface text-right whitespace-nowrap">$3,600.00</td>
+<td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant whitespace-nowrap">May 14, 2025</td>
+<td class="py-space-md px-space-md text-right whitespace-nowrap">
+<div class="inline-flex items-center justify-end gap-space-xs">
+<button class="action-approve px-space-sm py-space-xs rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors" type="button">Approve</button>
+<button class="action-reject px-space-sm py-space-xs rounded-lg bg-error-container/60 text-on-error-container font-label-md text-label-md hover:bg-error-container transition-colors" type="button">Reject</button>
+<button class="action-review px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">Review</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Compact Approval Statistics Card -->
+<aside class="xl:col-span-4 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Approval Statistics</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Monthly volume &amp; budget utilization</p>
+</div>
+<span class="font-label-sm text-label-sm uppercase text-primary bg-primary-fixed px-space-sm py-space-xs rounded-full">May 2025</span>
+</div>
+<!-- Monthly Approval Volume Bar Chart (Inline SVG) -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Monthly Approval Volume</span>
+<span class="font-title-lg text-title-lg text-on-surface">118 POs</span>
+</div>
+<svg aria-label="Monthly Approval Volume Chart" class="w-full h-24 text-primary" viewbox="0 0 280 96">
+<rect fill="currentColor" height="36" opacity="0.25" rx="4" width="28" x="8" y="48"></rect>
+<rect fill="currentColor" height="50" opacity="0.35" rx="4" width="28" x="52" y="34"></rect>
+<rect fill="currentColor" height="44" opacity="0.45" rx="4" width="28" x="96" y="40"></rect>
+<rect fill="currentColor" height="62" opacity="0.65" rx="4" width="28" x="140" y="22"></rect>
+<rect fill="currentColor" height="56" opacity="0.80" rx="4" width="28" x="184" y="28"></rect>
+<rect fill="currentColor" height="74" rx="4" width="28" x="228" y="10"></rect>
+<text fill="#434655" font-size="9" text-anchor="middle" x="22" y="94">Dec</text>
+<text fill="#434655" font-size="9" text-anchor="middle" x="66" y="94">Jan</text>
+<text fill="#434655" font-size="9" text-anchor="middle" x="110" y="94">Feb</text>
+<text fill="#434655" font-size="9" text-anchor="middle" x="154" y="94">Mar</text>
+<text fill="#434655" font-size="9" text-anchor="middle" x="198" y="94">Apr</text>
+<text fill="#191c1e" font-size="9" font-weight="600" text-anchor="middle" x="242" y="94">May</text>
+</svg>
+</div>
+<!-- Budget Utilization Progress -->
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<span class="font-label-lg text-label-lg text-on-surface">Q2 Budget Utilization</span>
+<span class="font-title-md text-title-md text-primary">74.2%</span>
+</div>
+<div class="w-full h-3 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary rounded-full transition-all duration-500" style="width: 74.2%;"></div>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>$185,500 committed</span>
+<span>$250,000 cap</span>
+</div>
+</div>
+<!-- Department Breakdown -->
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">Top Spend Categories</span>
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between bg-surface-container-low px-space-md py-space-sm rounded-xl">
+<span class="font-body-md text-body-md text-on-surface">Cloud &amp; SaaS</span>
+<span class="font-title-md text-title-md text-on-surface">$84,200</span>
+</div>
+<div class="flex items-center justify-between bg-surface-container-low px-space-md py-space-sm rounded-xl">
+<span class="font-body-md text-body-md text-on-surface">IT Hardware</span>
+<span class="font-title-md text-title-md text-on-surface">$52,900</span>
+</div>
+<div class="flex items-center justify-between bg-surface-container-low px-space-md py-space-sm rounded-xl">
+<span class="font-body-md text-body-md text-on-surface">Security &amp; Audit</span>
+<span class="font-title-md text-title-md text-on-surface">$29,400</span>
+</div>
+</div>
+</div>
+</aside>
+</div>
+<!-- Interactive Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden items-center gap-space-sm bg-inverse-surface text-inverse-on-surface px-space-md py-space-sm rounded-xl shadow-lg" id="action-toast">
+<span class="material-symbols-outlined text-inverse-primary" id="toast-icon">check_circle</span>
+<span class="font-label-lg text-label-lg" id="toast-message">Action completed</span>
+</div>
+</div>
+<script>
+  (function () {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const rows = document.querySelectorAll('.queue-row');
+    const queueBadge = document.getElementById('queue-badge');
+    const pendingCountEl = document.getElementById('kpi-pending-count');
+    const approvedCountEl = document.getElementById('kpi-approved-count');
+    const toast = document.getElementById('action-toast');
+    const toastMsg = document.getElementById('toast-message');
+    const toastIcon = document.getElementById('toast-icon');
+
+    let pendingCount = 12;
+    let approvedCount = 29;
+    let toastTimer;
+
+    function showToast(message, iconName) {
+      toastMsg.textContent = message;
+      toastIcon.textContent = iconName;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach((b) => {
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+        btn.classList.remove('text-on-surface-variant');
+
+        const filter = btn.getAttribute('data-filter');
+        let visible = 0;
+        rows.forEach((row) => {
+          if (row.dataset.processed === 'true') return;
+          const priority = row.getAttribute('data-priority');
+          const show =
+            filter === 'all' ||
+            (filter === 'urgent' && priority === 'urgent') ||
+            (filter === 'high' && (priority === 'high' || priority === 'urgent'));
+          row.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+        queueBadge.textContent = visible + ' shown';
+      });
+    });
+
+    document.querySelectorAll('.action-approve').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.queue-row');
+        const reqId = row.querySelector('td:nth-child(2)').textContent.trim();
+        row.dataset.processed = 'true';
+        row.style.opacity = '0.4';
+        setTimeout(() => {
+          row.style.display = 'none';
+        }, 220);
+        pendingCount = Math.max(0, pendingCount - 1);
+        approvedCount += 1;
+        pendingCountEl.textContent = pendingCount;
+        approvedCountEl.textContent = approvedCount;
+        showToast(reqId + ' approved and routed to PO', 'check_circle');
+      });
+    });
+
+    document.querySelectorAll('.action-reject').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.queue-row');
+        const reqId = row.querySelector('td:nth-child(2)').textContent.trim();
+        row.dataset.processed = 'true';
+        row.style.opacity = '0.4';
+        setTimeout(() => {
+          row.style.display = 'none';
+        }, 220);
+        pendingCount = Math.max(0, pendingCount - 1);
+        pendingCountEl.textContent = pendingCount;
+        showToast(reqId + ' returned to requester', 'cancel');
+      });
+    });
+
+    document.querySelectorAll('.action-review').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.queue-row');
+        const reqId = row.querySelector('td:nth-child(2)').textContent.trim();
+        showToast('Opening full audit trail for ' + reqId, 'visibility');
+      });
+    });
+
+    document.getElementById('policy-settings-btn').addEventListener('click', () => {
+      showToast('Approval Policy Settings: Tier 2 ($5,000+)', 'tune');
+    });
+  })();
+</script></main></div></body></html>

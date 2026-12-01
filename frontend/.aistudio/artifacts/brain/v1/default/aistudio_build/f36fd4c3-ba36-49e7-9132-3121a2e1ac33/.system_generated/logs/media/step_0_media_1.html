@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-surface":"#191c1e","on-error-container":"#93000a","on-surface-variant":"#434655","tertiary":"#943700","surface-container":"#eceef0","on-secondary-fixed-variant":"#3f465c","surface-dim":"#d8dadc","primary-fixed":"#dbe1ff","surface-container-high":"#e6e8ea","inverse-surface":"#2d3133","surface-tint":"#0053db","primary":"#004ac6","on-secondary-container":"#5c647a","surface-container-low":"#f2f4f6","error-container":"#ffdad6","on-primary-fixed":"#00174b","background":"#f7f9fb","secondary-fixed":"#dae2fd","surface-bright":"#f7f9fb","on-primary":"#ffffff","error":"#ba1a1a","primary-container":"#2563eb","secondary-fixed-dim":"#bec6e0","on-tertiary":"#ffffff","surface":"#f7f9fb","on-error":"#ffffff","inverse-primary":"#b4c5ff","on-secondary-fixed":"#131b2e","surface-variant":"#e0e3e5","on-primary-fixed-variant":"#003ea8","on-primary-container":"#eeefff","tertiary-fixed-dim":"#ffb596","on-tertiary-fixed":"#360f00","on-tertiary-fixed-variant":"#7d2d00","on-background":"#191c1e","on-tertiary-container":"#ffede6","tertiary-fixed":"#ffdbcd","secondary-container":"#dae2fd","outline":"#737686","tertiary-container":"#bc4800","surface-container-lowest":"#ffffff","surface-container-highest":"#e0e3e5","inverse-on-surface":"#eff1f3","on-secondary":"#ffffff","secondary":"#565e74","outline-variant":"#c3c6d7","primary-fixed-dim":"#b4c5ff"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xl":"2rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1.5rem","space-lg":"1.5rem","gutter":"1.25rem"},"fontFamily":{"label-md":["Inter"],"headline-lg":["Inter"],"headline-sm":["Inter"],"title-md":["Inter"],"body-lg":["Inter"],"label-lg":["Inter"],"headline-md":["Inter"],"body-sm":["Inter"],"title-lg":["Inter"],"label-sm":["Inter"],"body-md":["Inter"]},"fontSize":{"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"headline-lg":["28px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"title-md":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-lg":["15px",{"lineHeight":"22px","fontWeight":"400"}],"label-lg":["13px",{"lineHeight":"18px","fontWeight":"500"}],"headline-md":["22px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}],"title-lg":["16px",{"lineHeight":"24px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-inverse-surface text-inverse-on-surface z-50 flex flex-col pt-space-lg pb-space-xl"><div class="px-space-lg mb-space-xl flex items-center gap-space-sm"><img alt="BUSY Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsZL4mwrGD0A73DREL4BZfbdkzF9zhRSNau6JKAJIsyq0ZozqoVhIGMWg_dqvx6I0ejULv9ctPoMDAyesDZvrsNEoXh-hRP_y-aIqHa_D15PMh8cUkHyJzTfWPBxJpcAZ-R1UwXzLdVn5nq4bkOEn-wRl8BBFnbol-xeA-T62LdXtgWUed9f6mxeQc1ZYVRyVMUV5yYX29yoIvJixJ4hQCV4tQ5NrPlWXAJIPKixQ"/><span class="font-headline-sm text-headline-sm tracking-tight text-inverse-on-surface">BUSY</span></div><nav class="flex-1 px-space-md flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-bold"><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requester-dashboard" href="#"><span class="material-symbols-outlined mr-3">dashboard</span>Requester Dashboard</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="approver-dashboard" href="#"><span class="material-symbols-outlined mr-3">fact_check</span>Approver Dashboard</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requisitions" href="#"><span class="material-symbols-outlined mr-3">receipt_long</span>Requisitions</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="create-requisition" href="#"><span class="material-symbols-outlined mr-3">add_shopping_cart</span>Create Requisition</a><a aria-current="page" class="flex items-center px-space-md py-space-sm rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="receiving" href="#"><span class="material-symbols-outlined mr-3">inventory_2</span>Receiving</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined mr-3">bar_chart</span>Analytics</a></nav></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-space-lg flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-space-xs rounded-xl w-80"><span class="material-symbols-outlined text-on-surface-variant text-lg">search</span><span class="font-body-sm text-body-sm text-on-surface-variant">Search requisitions, POs, vendors...</span></div><div class="flex items-center gap-space-md"><span class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase">REQUESTER / APPROVER</span><button class="p-space-xs rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined">notifications</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1Y6-TdnB5Hf5_hleySMnEBUelUwPv8mgMsqZzzxhzUjm0TQd73H-iM4IDu11lN9ZQjF9MgnjGd1tDimHvcAOKSQmiLm1ySZJIKseUrUrf6TJYSAX6a_cK-_lQ0Ew717oIOHpPODsYYrF4LqWuegUVGBDgofBfHscuVshds2Je4wSlhi9rnUxFVC5sMyF_UY1I01VROVOeqRG07bcYy3oHOUuUhAE4nGomgHrcTXA"/></div></header><main class="relative pt-16 bg-surface min-h-screen w-full px-space-lg py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant tracking-wider">Warehouse &amp; Fulfillment</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Goods Receiving</h1>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-high transition-colors" id="exportLogBtn" type="button">
+<span class="material-symbols-outlined text-lg text-on-surface-variant">download</span>
+        Export Receiving Log
+      </button>
+</div>
+</div>
+<!-- Top Summary Bar: Active Purchase Order Awaiting Delivery -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg relative overflow-hidden">
+<div class="absolute inset-y-0 left-0 w-1.5 bg-primary"></div>
+<div class="flex flex-col gap-space-sm pl-space-sm">
+<div class="flex flex-wrap items-center gap-space-sm">
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+          Awaiting Delivery
+        </span>
+<span class="font-label-md text-label-md text-on-surface-variant">Active Purchase Order</span>
+</div>
+<div class="flex flex-wrap items-baseline gap-x-space-md gap-y-space-xs">
+<span class="font-headline-md text-headline-md text-on-surface">PO-2025-0412</span>
+<span class="font-body-md text-body-md text-on-surface-variant">—</span>
+<span class="font-title-md text-title-md text-primary">REQ-2025-0819</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-space-xl gap-y-space-xs pt-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-base text-on-surface-variant">storefront</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Vendor:</span>
+<span class="font-title-md text-title-md text-on-surface">Grainger Industrial Supply</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-base text-tertiary">schedule</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Expected:</span>
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md">Today</span>
+</div>
+</div>
+</div>
+<!-- Live Receiving Progress Gauge -->
+<div class="flex items-center gap-space-md bg-surface-container-low rounded-xl px-space-lg py-space-md shrink-0">
+<div class="relative w-14 h-14 flex items-center justify-center">
+<svg class="w-14 h-14 -rotate-90" viewbox="0 0 56 56">
+<circle class="text-surface-container-high" cx="28" cy="28" fill="none" r="22" stroke="currentColor" stroke-width="5"></circle>
+<circle class="text-primary transition-all duration-300" cx="28" cy="28" fill="none" id="poProgressCircle" r="22" stroke="currentColor" stroke-dasharray="138.23" stroke-dashoffset="73.72" stroke-linecap="round" stroke-width="5"></circle>
+</svg>
+<span class="absolute font-label-md text-label-md text-on-surface" id="poProgressText">47%</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase text-on-surface-variant">PO Fulfillment</span>
+<span class="font-title-md text-title-md text-on-surface" id="poUnitsSummary">21 of 45 units</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">4 line items</span>
+</div>
+</div>
+</div>
+<!-- Main White Card: Line Item Receiving Table -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+<div class="px-space-lg py-space-md flex flex-wrap items-center justify-between gap-space-md bg-surface-container-lowest">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-title-lg text-title-lg text-on-surface">Line Item Receiving</h2>
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">4 Items</span>
+</div>
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md hover:bg-primary-fixed hover:text-on-primary-fixed transition-colors" id="receiveAllBtn" type="button">
+<span class="material-symbols-outlined text-base">done_all</span>
+        Receive All Remaining
+      </button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase">
+<th class="px-space-lg py-space-md">Item / SKU</th>
+<th class="px-space-md py-space-md text-right">Ordered Qty</th>
+<th class="px-space-md py-space-md text-right">Previously Received</th>
+<th class="px-space-md py-space-md text-right">Remaining Qty</th>
+<th class="px-space-md py-space-md w-36">Receive Now</th>
+<th class="px-space-md py-space-md w-40">Condition / Status</th>
+<th class="px-space-lg py-space-md text-right">Quick Action</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface" id="receivingTableBody">
+<!-- Row 1: Partially Received -->
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-ordered="10" data-prev="6" data-remaining="4">
+<td class="px-space-lg py-space-md">
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Industrial Safety Gloves (Nitrile, L)</span>
+<span class="font-label-md text-label-md text-on-surface-variant">SKU: GRN-4402-L</span>
+</div>
+</td>
+<td class="px-space-md py-space-md text-right font-body-md text-body-md">10</td>
+<td class="px-space-md py-space-md text-right">
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md">6 of 10</span>
+</td>
+<td class="px-space-md py-space-md text-right font-title-md text-title-md text-on-surface remaining-cell">4</td>
+<td class="px-space-md py-space-md">
+<input aria-label="Receive Now for Industrial Safety Gloves" class="receive-input w-24 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all" max="4" min="0" type="number" value="0"/>
+</td>
+<td class="px-space-md py-space-md">
+<select aria-label="Condition for Industrial Safety Gloves" class="condition-select w-32 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:bg-surface-container-lowest transition-all">
+<option selected="" value="Good">Good</option>
+<option value="Damaged">Damaged</option>
+</select>
+</td>
+<td class="px-space-lg py-space-md text-right">
+<div class="inline-flex items-center gap-space-xs">
+<button class="quick-all-btn px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors" type="button">Receive All</button>
+<button class="quick-partial-btn px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors" type="button">Partial</button>
+</div>
+</td>
+</tr>
+<!-- Row 2: Partially Received -->
+<tr class="bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors" data-ordered="25" data-prev="15" data-remaining="10">
+<td class="px-space-lg py-space-md">
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">3M Particulate Respirator N95 (Box/20)</span>
+<span class="font-label-md text-label-md text-on-surface-variant">SKU: MMM-8210-BX</span>
+</div>
+</td>
+<td class="px-space-md py-space-md text-right font-body-md text-body-md">25</td>
+<td class="px-space-md py-space-md text-right">
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-secondary-container text-on-secondary-container font-label-md text-label-md">15 of 25</span>
+</td>
+<td class="px-space-md py-space-md text-right font-title-md text-title-md text-on-surface remaining-cell">10</td>
+<td class="px-space-md py-space-md">
+<input aria-label="Receive Now for 3M Particulate Respirator" class="receive-input w-24 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all" max="10" min="0" type="number" value="0"/>
+</td>
+<td class="px-space-md py-space-md">
+<select aria-label="Condition for 3M Particulate Respirator" class="condition-select w-32 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:bg-surface-container-lowest transition-all">
+<option selected="" value="Good">Good</option>
+<option value="Damaged">Damaged</option>
+</select>
+</td>
+<td class="px-space-lg py-space-md text-right">
+<div class="inline-flex items-center gap-space-xs">
+<button class="quick-all-btn px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors" type="button">Receive All</button>
+<button class="quick-partial-btn px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors" type="button">Partial</button>
+</div>
+</td>
+</tr>
+<!-- Row 3: Pending Full Receipt -->
+<tr class="hover:bg-surface-container-low/60 transition-colors" data-ordered="4" data-prev="0" data-remaining="4">
+<td class="px-space-lg py-space-md">
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Fluke 117 Digital Multimeter</span>
+<span class="font-label-md text-label-md text-on-surface-variant">SKU: FLK-117-PRO</span>
+</div>
+</td>
+<td class="px-space-md py-space-md text-right font-body-md text-body-md">4</td>
+<td class="px-space-md py-space-md text-right">
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md">0 of 4</span>
+</td>
+<td class="px-space-md py-space-md text-right font-title-md text-title-md text-on-surface remaining-cell">4</td>
+<td class="px-space-md py-space-md">
+<input aria-label="Receive Now for Fluke 117 Digital Multimeter" class="receive-input w-24 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all" max="4" min="0" type="number" value="0"/>
+</td>
+<td class="px-space-md py-space-md">
+<select aria-label="Condition for Fluke 117 Digital Multimeter" class="condition-select w-32 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:bg-surface-container-lowest transition-all">
+<option selected="" value="Good">Good</option>
+<option value="Damaged">Damaged</option>
+</select>
+</td>
+<td class="px-space-lg py-space-md text-right">
+<div class="inline-flex items-center gap-space-xs">
+<button class="quick-all-btn px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors" type="button">Receive All</button>
+<button class="quick-partial-btn px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors" type="button">Partial</button>
+</div>
+</td>
+</tr>
+<!-- Row 4: Pending Full Receipt -->
+<tr class="bg-surface-container-low/30 hover:bg-surface-container-low/60 transition-colors" data-ordered="6" data-prev="0" data-remaining="6">
+<td class="px-space-lg py-space-md">
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Heavy-Duty Steel Shelving Unit (48"x24")</span>
+<span class="font-label-md text-label-md text-on-surface-variant">SKU: SHV-4824-HD</span>
+</div>
+</td>
+<td class="px-space-md py-space-md text-right font-body-md text-body-md">6</td>
+<td class="px-space-md py-space-md text-right">
+<span class="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md">0 of 6</span>
+</td>
+<td class="px-space-md py-space-md text-right font-title-md text-title-md text-on-surface remaining-cell">6</td>
+<td class="px-space-md py-space-md">
+<input aria-label="Receive Now for Heavy-Duty Steel Shelving Unit" class="receive-input w-24 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all" max="6" min="0" type="number" value="0"/>
+</td>
+<td class="px-space-md py-space-md">
+<select aria-label="Condition for Heavy-Duty Steel Shelving Unit" class="condition-select w-32 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface font-label-lg text-label-lg focus:outline-none focus:bg-surface-container-lowest transition-all">
+<option selected="" value="Good">Good</option>
+<option value="Damaged">Damaged</option>
+</select>
+</td>
+<td class="px-space-lg py-space-md text-right">
+<div class="inline-flex items-center gap-space-xs">
+<button class="quick-all-btn px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-colors" type="button">Receive All</button>
+<button class="quick-partial-btn px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors" type="button">Partial</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Bottom Action Bar -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md px-space-lg flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-xl">inventory</span>
+<span class="font-body-md text-body-md text-on-surface-variant" id="liveReceiptSummary">Enter quantities above to record receipt for <strong class="text-on-surface">PO-2025-0412</strong></span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-colors" id="partialReceiptBtn" type="button">
+        Record Partial Receipt
+      </button>
+<button class="px-space-lg py-space-sm rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:bg-primary transition-colors" id="completeReceivingBtn" type="button">
+        Complete Receiving
+      </button>
+</div>
+</div>
+<!-- Toast Notification -->
+<div class="fixed bottom-6 right-6 z-50 hidden items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-inverse-surface text-inverse-on-surface shadow-xl transition-all" id="receivingToast">
+<span class="material-symbols-outlined text-primary-fixed-dim text-lg">check_circle</span>
+<span class="font-label-lg text-label-lg" id="receivingToastMsg"></span>
+</div>
+</div>
+<script>
+  (function () {
+    const rows = document.querySelectorAll('#receivingTableBody tr');
+    const progressCircle = document.getElementById('poProgressCircle');
+    const progressText = document.getElementById('poProgressText');
+    const unitsSummary = document.getElementById('poUnitsSummary');
+    const liveReceiptSummary = document.getElementById('liveReceiptSummary');
+    const receiveAllBtn = document.getElementById('receiveAllBtn');
+    const partialReceiptBtn = document.getElementById('partialReceiptBtn');
+    const completeReceivingBtn = document.getElementById('completeReceivingBtn');
+    const exportLogBtn = document.getElementById('exportLogBtn');
+    const toast = document.getElementById('receivingToast');
+    const toastMsg = document.getElementById('receivingToastMsg');
+    const circumference = 138.23;
+
+    function showToast(message) {
+      toastMsg.textContent = message;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    function updateSummary() {
+      let totalOrdered = 0;
+      let totalPrev = 0;
+      let totalReceivingNow = 0;
+      let activeLines = 0;
+
+      rows.forEach((row) => {
+        const ordered = parseInt(row.dataset.ordered, 10);
+        const prev = parseInt(row.dataset.prev, 10);
+        const remaining = parseInt(row.dataset.remaining, 10);
+        const input = row.querySelector('.receive-input');
+        let val = parseInt(input.value, 10) || 0;
+        if (val < 0) val = 0;
+        if (val > remaining) val = remaining;
+        input.value = val;
+
+        totalOrdered += ordered;
+        totalPrev += prev;
+        totalReceivingNow += val;
+        if (val > 0) activeLines++;
+      });
+
+      const totalFulfilled = totalPrev + totalReceivingNow;
+      const pct = Math.round((totalFulfilled / totalOrdered) * 100);
+      const offset = circumference - (pct / 100) * circumference;
+
+      progressCircle.style.strokeDashoffset = offset.toFixed(2);
+      progressText.textContent = pct + '%';
+      unitsSummary.textContent = totalFulfilled + ' of ' + totalOrdered + ' units';
+
+      if (totalReceivingNow > 0) {
+        liveReceiptSummary.innerHTML = 'Receiving <strong class="text-on-surface">' + totalReceivingNow + ' units</strong> across <strong class="text-on-surface">' + activeLines + ' line item' + (activeLines > 1 ? 's' : '') + '</strong>';
+      } else {
+        liveReceiptSummary.innerHTML = 'Enter quantities above to record receipt for <strong class="text-on-surface">PO-2025-0412</strong>';
+      }
+    }
+
+    rows.forEach((row) => {
+      const remaining = parseInt(row.dataset.remaining, 10);
+      const input = row.querySelector('.receive-input');
+      const select = row.querySelector('.condition-select');
+      const allBtn = row.querySelector('.quick-all-btn');
+      const partialBtn = row.querySelector('.quick-partial-btn');
+
+      input.addEventListener('input', updateSummary);
+
+      select.addEventListener('change', () => {
+        if (select.value === 'Damaged') {
+          select.classList.remove('bg-surface-container-low', 'text-on-surface');
+          select.classList.add('bg-error-container', 'text-on-error-container');
+        } else {
+          select.classList.remove('bg-error-container', 'text-on-error-container');
+          select.classList.add('bg-surface-container-low', 'text-on-surface');
+        }
+      });
+
+      allBtn.addEventListener('click', () => {
+        input.value = remaining;
+        updateSummary();
+      });
+
+      partialBtn.addEventListener('click', () => {
+        const half = Math.max(1, Math.floor(remaining / 2));
+        input.value = half;
+        input.focus();
+        updateSummary();
+      });
+    });
+
+    receiveAllBtn.addEventListener('click', () => {
+      rows.forEach((row) => {
+        row.querySelector('.receive-input').value = row.dataset.remaining;
+      });
+      updateSummary();
+      showToast('All remaining quantities populated.');
+    });
+
+    partialReceiptBtn.addEventListener('click', () => {
+      showToast('Partial receipt recorded for PO-2025-0412.');
+    });
+
+    completeReceivingBtn.addEventListener('click', () => {
+      showToast('Goods receiving completed for PO-2025-0412.');
+    });
+
+    exportLogBtn.addEventListener('click', () => {
+      showToast('Exporting receiving log (CSV)...');
+    });
+
+    updateSummary();
+  })();
+</script></main></div></body></html>
