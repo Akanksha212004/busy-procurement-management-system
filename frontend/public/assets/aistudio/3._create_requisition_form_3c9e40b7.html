@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-surface":"#191c1e","on-error-container":"#93000a","on-surface-variant":"#434655","tertiary":"#943700","surface-container":"#eceef0","on-secondary-fixed-variant":"#3f465c","surface-dim":"#d8dadc","primary-fixed":"#dbe1ff","surface-container-high":"#e6e8ea","inverse-surface":"#2d3133","surface-tint":"#0053db","primary":"#004ac6","on-secondary-container":"#5c647a","surface-container-low":"#f2f4f6","error-container":"#ffdad6","on-primary-fixed":"#00174b","background":"#f7f9fb","secondary-fixed":"#dae2fd","surface-bright":"#f7f9fb","on-primary":"#ffffff","error":"#ba1a1a","primary-container":"#2563eb","secondary-fixed-dim":"#bec6e0","on-tertiary":"#ffffff","surface":"#f7f9fb","on-error":"#ffffff","inverse-primary":"#b4c5ff","on-secondary-fixed":"#131b2e","surface-variant":"#e0e3e5","on-primary-fixed-variant":"#003ea8","on-primary-container":"#eeefff","tertiary-fixed-dim":"#ffb596","on-tertiary-fixed":"#360f00","on-tertiary-fixed-variant":"#7d2d00","on-background":"#191c1e","on-tertiary-container":"#ffede6","tertiary-fixed":"#ffdbcd","secondary-container":"#dae2fd","outline":"#737686","tertiary-container":"#bc4800","surface-container-lowest":"#ffffff","surface-container-highest":"#e0e3e5","inverse-on-surface":"#eff1f3","on-secondary":"#ffffff","secondary":"#565e74","outline-variant":"#c3c6d7","primary-fixed-dim":"#b4c5ff"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xl":"2rem","space-md":"1rem","space-xs":"0.25rem","space-sm":"0.5rem","margin":"1.5rem","space-lg":"1.5rem","gutter":"1.25rem"},"fontFamily":{"label-md":["Inter"],"headline-lg":["Inter"],"headline-sm":["Inter"],"title-md":["Inter"],"body-lg":["Inter"],"label-lg":["Inter"],"headline-md":["Inter"],"body-sm":["Inter"],"title-lg":["Inter"],"label-sm":["Inter"],"body-md":["Inter"]},"fontSize":{"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"headline-lg":["28px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"600"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"title-md":["14px",{"lineHeight":"20px","fontWeight":"600"}],"body-lg":["15px",{"lineHeight":"22px","fontWeight":"400"}],"label-lg":["13px",{"lineHeight":"18px","fontWeight":"500"}],"headline-md":["22px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}],"title-lg":["16px",{"lineHeight":"24px","fontWeight":"600"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.03em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-body-md text-on-surface"><aside class="fixed left-0 top-0 h-full w-64 bg-inverse-surface text-inverse-on-surface z-50 flex flex-col pt-space-lg pb-space-xl"><div class="px-space-lg mb-space-xl flex items-center gap-space-sm"><span class="font-headline-sm text-headline-sm tracking-tight text-inverse-on-surface">Procurement Portal</span></div><nav class="flex-1 px-space-md flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-bold"><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requester-dashboard" href="#"><span class="material-symbols-outlined mr-3">dashboard</span>Requester Dashboard</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="approver-dashboard" href="#"><span class="material-symbols-outlined mr-3">fact_check</span>Approver Dashboard</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="requisitions" href="#"><span class="material-symbols-outlined mr-3">receipt_long</span>Requisitions</a><a aria-current="page" class="flex items-center px-space-md py-space-sm rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="create-requisition" href="#"><span class="material-symbols-outlined mr-3">add_shopping_cart</span>Create Requisition</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="receiving" href="#"><span class="material-symbols-outlined mr-3">inventory_2</span>Receiving</a><a class="flex items-center px-space-md py-space-sm rounded-xl font-label-lg text-label-lg text-inverse-on-surface/80 hover:bg-primary-container hover:text-on-primary-container transition-all" data-path="analytics" href="#"><span class="material-symbols-outlined mr-3">bar_chart</span>Analytics</a></nav></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-16 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-space-lg flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-sm bg-surface-container-lowest px-space-md py-space-xs rounded-xl w-80"><span class="material-symbols-outlined text-on-surface-variant text-lg">search</span><span class="font-body-sm text-body-sm text-on-surface-variant">Search requisitions, POs, vendors...</span></div><div class="flex items-center gap-space-md"><span class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase">REQUESTER / APPROVER</span><button class="p-space-xs rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined">notifications</span></button><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1Y6-TdnB5Hf5_hleySMnEBUelUwPv8mgMsqZzzxhzUjm0TQd73H-iM4IDu11lN9ZQjF9MgnjGd1tDimHvcAOKSQmiLm1ySZJIKseUrUrf6TJYSAX6a_cK-_lQ0Ew717oIOHpPODsYYrF4LqWuegUVGBDgofBfHscuVshds2Je4wSlhi9rnUxFVC5sMyF_UY1I01VROVOeqRG07bcYy3oHOUuUhAE4nGomgHrcTXA"/></div></header><main class="relative pt-16 bg-surface min-h-screen w-full px-space-lg py-space-lg"><div class="flex flex-col w-full gap-space-lg">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs min-w-0">
+<div class="flex items-center gap-space-sm font-label-md text-label-md text-on-surface-variant">
+<a class="hover:text-primary transition-colors" href="#">Requisitions</a>
+<span class="text-outline">/</span>
+<span class="text-on-surface font-label-lg text-label-lg">New Requisition</span>
+</div>
+<div class="flex items-center gap-space-md">
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Create Purchase Requisition</h2>
+<span class="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm uppercase">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+          Draft
+        </span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-low transition-colors" id="save-draft-btn" type="button">
+<span class="material-symbols-outlined text-lg text-on-surface-variant">save</span>
+        Save as Draft
+      </button>
+<button class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-xl bg-primary-container text-on-primary-container font-label-lg text-label-lg shadow-md hover:bg-primary transition-colors" id="submit-approval-btn" type="button">
+<span class="material-symbols-outlined text-lg">send</span>
+        Submit for Approval
+      </button>
+</div>
+</div>
+<!-- Section 1: General Information -->
+<section class="bg-surface-container-lowest rounded-full shadow-sm p-space-lg flex flex-col gap-space-lg">
+<div class="flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">01</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">General Information</h3>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Required Fields *</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 gap-space-lg">
+<!-- Requisition Title -->
+<div class="md:col-span-6 flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="req-title">Requisition Title *</label>
+<input class="w-full h-10 px-space-md rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all" id="req-title" placeholder="e.g., Q3 Office Hardware Upgrade" type="text" value="Q3 Engineering Workstation &amp; Peripherals Refresh"/>
+</div>
+<!-- Vendor Dropdown -->
+<div class="md:col-span-6 flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="req-vendor">Preferred Vendor *</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-10 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all cursor-pointer" id="req-vendor">
+<option selected="" value="dell">Dell Technologies (VND-1042)</option>
+<option value="grainger">Grainger Industrial (VND-2089)</option>
+<option value="cdw">CDW Corp (VND-3115)</option>
+<option value="acme">Acme Office Supplies (VND-4020)</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-lg">expand_more</span>
+</div>
+</div>
+<!-- Needed-By Date -->
+<div class="md:col-span-4 flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="req-date">Needed-By Date *</label>
+<input class="w-full h-10 px-space-md rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all" id="req-date" type="date" value="2025-05-15"/>
+</div>
+<!-- Department / Cost Center -->
+<div class="md:col-span-4 flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="req-dept">Department / Cost Center *</label>
+<div class="relative">
+<select class="w-full h-10 px-space-md pr-10 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md appearance-none focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all cursor-pointer" id="req-dept">
+<option selected="" value="eng">Engineering &amp; Product (CC-4010)</option>
+<option value="ops">Operations &amp; Facilities (CC-2050)</option>
+<option value="fin">Finance &amp; Accounting (CC-1020)</option>
+<option value="mkt">Marketing &amp; Growth (CC-3080)</option>
+</select>
+<span class="material-symbols-outlined text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-lg">expand_more</span>
+</div>
+</div>
+<!-- Budget Utilization Mini Indicator -->
+<div class="md:col-span-4 flex flex-col justify-end">
+<div class="h-10 px-space-md rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">CC-4010 Q2 Budget</span>
+<div class="flex items-center gap-space-sm">
+<div class="w-20 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+<div class="h-full w-2/3 bg-primary-container rounded-full"></div>
+</div>
+<span class="font-label-md text-label-md text-on-surface">68%</span>
+</div>
+</div>
+</div>
+<!-- Description / Business Justification -->
+<div class="md:col-span-12 flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface" for="req-desc">Description / Business Justification</label>
+<textarea class="w-full p-space-md rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm transition-all resize-none" id="req-desc" placeholder="Provide context on business need, project alignment, or urgency..." rows="3">Provisioning standardized dual-4K workstation setups for 4 incoming senior engineers starting May 19. Includes ergonomic mounting hardware to comply with workplace wellness guidelines.</textarea>
+</div>
+</div>
+</section>
+<!-- Section 2: Line Items -->
+<section class="bg-surface-container-lowest rounded-full shadow-sm p-space-lg flex flex-col gap-space-lg">
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm">
+<span class="px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">02</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Line Items</h3>
+<span class="ml-space-xs px-space-sm py-space-xs rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm" id="item-count-badge">3 Items</span>
+</div>
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-secondary-container text-on-secondary-fixed font-label-lg text-label-lg hover:bg-primary-fixed transition-colors" id="add-line-item-btn" type="button">
+<span class="material-symbols-outlined text-lg">add</span>
+        Add Line Item
+      </button>
+</div>
+<!-- Line Items Table -->
+<div class="w-full overflow-x-auto rounded-xl bg-surface-container-low/50">
+<table class="w-full text-left border-collapse min-w-[720px]">
+<thead>
+<tr class="bg-surface-container-low">
+<th class="py-space-sm px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase">Item Name / SKU</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase">Category</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase w-28">Quantity</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase w-36">Unit Price ($)</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase text-right w-36">Total</th>
+<th class="py-space-sm px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase text-center w-16">Action</th>
+</tr>
+</thead>
+<tbody id="line-items-body">
+<!-- Row 1 -->
+<tr class="line-item-row bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-sm px-space-md">
+<div class="flex flex-col">
+<input class="font-title-md text-title-md text-on-surface bg-transparent focus:outline-none focus:bg-surface-container-low rounded-lg px-space-xs py-0.5" type="text" value="Dell UltraSharp 27 4K Monitor"/>
+<span class="font-label-sm text-label-sm text-on-surface-variant px-space-xs">SKU: DL-U2723QE</span>
+</div>
+</td>
+<td class="py-space-sm px-space-md">
+<select class="h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none cursor-pointer">
+<option selected="">IT Hardware</option>
+<option>Peripherals</option>
+<option>Office Furniture</option>
+<option>Software</option>
+</select>
+</td>
+<td class="py-space-sm px-space-md">
+<input class="qty-input w-20 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" min="1" type="number" value="4"/>
+</td>
+<td class="py-space-sm px-space-md">
+<input class="price-input w-28 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" min="0" step="0.01" type="number" value="579.99"/>
+</td>
+<td class="py-space-sm px-space-md text-right font-title-md text-title-md text-on-surface row-total">$2,319.96</td>
+<td class="py-space-sm px-space-md text-center">
+<button class="delete-row-btn p-space-xs rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors" title="Remove item" type="button">
+<span class="material-symbols-outlined text-lg">delete</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="line-item-row bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-sm px-space-md">
+<div class="flex flex-col">
+<input class="font-title-md text-title-md text-on-surface bg-transparent focus:outline-none focus:bg-surface-container-low rounded-lg px-space-xs py-0.5" type="text" value="USB-C Docking Station"/>
+<span class="font-label-sm text-label-sm text-on-surface-variant px-space-xs">SKU: DL-WD22TB4</span>
+</div>
+</td>
+<td class="py-space-sm px-space-md">
+<select class="h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none cursor-pointer">
+<option>IT Hardware</option>
+<option selected="">Peripherals</option>
+<option>Office Furniture</option>
+<option>Software</option>
+</select>
+</td>
+<td class="py-space-sm px-space-md">
+<input class="qty-input w-20 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" min="1" type="number" value="4"/>
+</td>
+<td class="py-space-sm px-space-md">
+<input class="price-input w-28 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" min="0" step="0.01" type="number" value="249.00"/>
+</td>
+<td class="py-space-sm px-space-md text-right font-title-md text-title-md text-on-surface row-total">$996.00</td>
+<td class="py-space-sm px-space-md text-center">
+<button class="delete-row-btn p-space-xs rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors" title="Remove item" type="button">
+<span class="material-symbols-outlined text-lg">delete</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="line-item-row bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-sm px-space-md">
+<div class="flex flex-col">
+<input class="font-title-md text-title-md text-on-surface bg-transparent focus:outline-none focus:bg-surface-container-low rounded-lg px-space-xs py-0.5" type="text" value="Ergonomic Monitor Arm"/>
+<span class="font-label-sm text-label-sm text-on-surface-variant px-space-xs">SKU: ERG-LX-ARM</span>
+</div>
+</td>
+<td class="py-space-sm px-space-md">
+<select class="h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none cursor-pointer">
+<option>IT Hardware</option>
+<option>Peripherals</option>
+<option selected="">Office Furniture</option>
+<option>Software</option>
+</select>
+</td>
+<td class="py-space-sm px-space-md">
+<input class="qty-input w-20 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" min="1" type="number" value="4"/>
+</td>
+<td class="py-space-sm px-space-md">
+<input class="price-input w-28 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm" min="0" step="0.01" type="number" value="185.00"/>
+</td>
+<td class="py-space-sm px-space-md text-right font-title-md text-title-md text-on-surface row-total">$740.00</td>
+<td class="py-space-sm px-space-md text-center">
+<button class="delete-row-btn p-space-xs rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors" title="Remove item" type="button">
+<span class="material-symbols-outlined text-lg">delete</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Bottom Summary Box -->
+<div class="flex flex-col md:flex-row items-start md:items-end justify-between gap-space-lg pt-space-sm">
+<div class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-lg text-primary">verified_user</span>
+<span>Requisitions over $2,500 require Finance Director approval.</span>
+</div>
+<div class="w-full md:w-80 bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Subtotal</span>
+<span class="font-title-md text-title-md text-on-surface" id="summary-subtotal">$4,055.96</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Estimated Tax (8.25%)</span>
+<span class="font-title-md text-title-md text-on-surface" id="summary-tax">$334.62</span>
+</div>
+<div class="h-px bg-surface-container-high my-space-xs"></div>
+<div class="flex items-center justify-between">
+<span class="font-title-lg text-title-lg text-on-surface">Grand Total</span>
+<span class="font-headline-md text-headline-md text-primary" id="summary-grand-total">$4,390.58</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<script>
+  (function () {
+    const tbody = document.getElementById('line-items-body');
+    const addBtn = document.getElementById('add-line-item-btn');
+    const itemCountBadge = document.getElementById('item-count-badge');
+    const subtotalEl = document.getElementById('summary-subtotal');
+    const taxEl = document.getElementById('summary-tax');
+    const grandTotalEl = document.getElementById('summary-grand-total');
+
+    const formatCurrency = (val) =>
+      '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function recalculate() {
+      const rows = tbody.querySelectorAll('.line-item-row');
+      let subtotal = 0;
+
+      rows.forEach((row) => {
+        const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+        const price = parseFloat(row.querySelector('.price-input').value) || 0;
+        const total = qty * price;
+        subtotal += total;
+        row.querySelector('.row-total').textContent = formatCurrency(total);
+      });
+
+      const tax = subtotal * 0.0825;
+      const grandTotal = subtotal + tax;
+
+      subtotalEl.textContent = formatCurrency(subtotal);
+      taxEl.textContent = formatCurrency(tax);
+      grandTotalEl.textContent = formatCurrency(grandTotal);
+      itemCountBadge.textContent = `${rows.length} ${rows.length === 1 ? 'Item' : 'Items'}`;
+    }
+
+    tbody.addEventListener('input', (e) => {
+      if (e.target.classList.contains('qty-input') || e.target.classList.contains('price-input')) {
+        recalculate();
+      }
+    });
+
+    tbody.addEventListener('click', (e) => {
+      const deleteBtn = e.target.closest('.delete-row-btn');
+      if (deleteBtn) {
+        const row = deleteBtn.closest('.line-item-row');
+        if (tbody.querySelectorAll('.line-item-row').length > 1) {
+          row.remove();
+          recalculate();
+        }
+      }
+    });
+
+    addBtn.addEventListener('click', () => {
+      const newRow = document.createElement('tr');
+      newRow.className = 'line-item-row bg-surface-container-lowest hover:bg-surface-container-low/60 transition-colors';
+      newRow.innerHTML = `
+        <td class="py-space-sm px-space-md">
+          <div class="flex flex-col">
+            <input type="text" placeholder="Enter item name..." class="font-title-md text-title-md text-on-surface bg-transparent focus:outline-none focus:bg-surface-container-low rounded-lg px-space-xs py-0.5">
+            <span class="font-label-sm text-label-sm text-on-surface-variant px-space-xs">SKU: NEW-ITEM</span>
+          </div>
+        </td>
+        <td class="py-space-sm px-space-md">
+          <select class="h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:outline-none cursor-pointer">
+            <option>IT Hardware</option>
+            <option>Peripherals</option>
+            <option>Office Furniture</option>
+            <option>Software</option>
+          </select>
+        </td>
+        <td class="py-space-sm px-space-md">
+          <input type="number" min="1" value="1" class="qty-input w-20 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm">
+        </td>
+        <td class="py-space-sm px-space-md">
+          <input type="number" min="0" step="0.01" value="0.00" class="price-input w-28 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:outline-none focus:bg-surface-container-lowest focus:shadow-sm">
+        </td>
+        <td class="py-space-sm px-space-md text-right font-title-md text-title-md text-on-surface row-total">$0.00</td>
+        <td class="py-space-sm px-space-md text-center">
+          <button type="button" class="delete-row-btn p-space-xs rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors" title="Remove item">
+            <span class="material-symbols-outlined text-lg">delete</span>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(newRow);
+      recalculate();
+    });
+  })();
+</script></main></div></body></html>
