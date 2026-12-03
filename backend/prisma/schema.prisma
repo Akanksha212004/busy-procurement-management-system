@@ -1,0 +1,298 @@
+// Procurement & Purchase Requisitions — Prisma schema (Module 1: users; Module 2: requisitions + line items;
+// Module 3: approvals + audit trail; Module 4: ordering + receiving; Module 6: complete audit timeline +
+// overdue-delivery alert dismissals).
+//
+// Connection URLs live in prisma.config.ts (CLI / migrations → DIRECT_URL) and
+// src/lib/prisma.ts (runtime → DATABASE_URL via the pg driver adapter).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  REQUESTER
+  APPROVER
+
+  @@map("user_role")
+}
+
+model User {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String   @db.VarChar(100)
+  /// Always stored lowercase (enforced by a CHECK constraint, see the init migration).
+  email         String   @unique @db.VarChar(254)
+  passwordHash  String   @map("password_hash") @db.VarChar(100)
+  role          UserRole @default(REQUESTER)
+  /// Free text shown in the UI. Empty string when not provided.
+  department    String   @default("") @db.VarChar(100)
+  /// Exact decimal. Required for APPROVER, must be NULL for REQUESTER (CHECK constraint).
+  approvalLimit Decimal? @map("approval_limit") @db.Decimal(14, 2)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Requisitions this user raised.
+  requisitions         Requisition[]           @relation("RequisitionRequester")
+  /// Submitted requisitions currently assigned to this user for a decision (Module 3).
+  assignedRequisitions Requisition[]           @relation("RequisitionAssignedApprover")
+  /// Requisitions this user approved or rejected (Module 3).
+  decidedRequisitions  Requisition[]           @relation("RequisitionDecidedBy")
+  auditEvents          RequisitionAuditEvent[] @relation("AuditActor")
+  auditAssignedTo      RequisitionAuditEvent[] @relation("AuditAssignedApprover")
+  auditPreviouslyAssignedTo RequisitionAuditEvent[] @relation("AuditPreviousApprover")
+  /// Requisitions this user marked as ordered (Module 4).
+  orderedRequisitions  Requisition[]           @relation("RequisitionOrderedBy")
+  /// Deliveries this user recorded (Module 4).
+  receipts             RequisitionReceipt[]    @relation("ReceiptReceivedBy")
+  /// Overdue-delivery alerts this approver dismissed (Module 6).
+  alertDismissals      RequisitionAlertDismissal[] @relation("DismissalDismissedBy")
+
+  @@map("users")
+}
+
+enum RequisitionStatus {
+  DRAFT
+  /// Submitted for approval (renamed from PENDING_APPROVAL to match the SUBMITTED lifecycle).
+  SUBMITTED
+  /// Final: the assigned approver approved it (Module 3).
+  APPROVED
+  /// Final: the assigned approver rejected it, with a mandatory reason (Module 3).
+  REJECTED
+  /// An approved requisition that has been placed with the vendor (Module 4). Receiving can begin.
+  ORDERED
+  /// Every line item has been fully received (Module 4). Set automatically, never by a client.
+  RECEIVED
+
+  @@map("requisition_status")
+}
+
+enum RequisitionPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+
+  @@map("requisition_priority")
+}
+
+model Requisition {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Human-readable sequence, shown as REQ-000042 (formatted in the API layer).
+  number      Int                 @unique @default(autoincrement())
+  title       String              @db.VarChar(150)
+  description String              @default("") @db.VarChar(2000)
+  department  String              @default("") @db.VarChar(100)
+  /// Supplier the items are to be bought from. Empty string when not provided.
+  vendorName  String              @default("") @map("vendor_name") @db.VarChar(150)
+  priority    RequisitionPriority @default(MEDIUM)
+  status      RequisitionStatus   @default(DRAFT)
+  /// Calendar date (no time zone).
+  neededBy    DateTime?           @map("needed_by") @db.Date
+  /// Always computed by the backend as the exact sum of line totals. Never accepted from clients.
+  totalAmount Decimal             @default(0) @map("total_amount") @db.Decimal(14, 2)
+  requesterId String              @map("requester_id") @db.Uuid
+  submittedAt DateTime?           @map("submitted_at") @db.Timestamptz(3)
+  /// Approver currently responsible for the decision. NULL until one is assigned; only set once submitted.
+  assignedApproverId String?      @map("assigned_approver_id") @db.Uuid
+  assignedAt  DateTime?           @map("assigned_at") @db.Timestamptz(3)
+  /// Final decision (APPROVED / REJECTED) metadata; all NULL while DRAFT / SUBMITTED.
+  decidedAt   DateTime?           @map("decided_at") @db.Timestamptz(3)
+  decidedById String?             @map("decided_by_id") @db.Uuid
+  /// Approval comment (optional) or rejection reason (mandatory). The permanent copy is the audit event.
+  decisionComment String?         @map("decision_comment") @db.VarChar(1000)
+  /// Order metadata (Module 4); all NULL until the requisition is ORDERED.
+  orderedAt   DateTime?           @map("ordered_at") @db.Timestamptz(3)
+  orderedById String?             @map("ordered_by_id") @db.Uuid
+  /// Purchase-order / vendor reference (optional).
+  purchaseOrderNumber String?     @map("purchase_order_number") @db.VarChar(100)
+  /// Calendar date the vendor promised delivery by (optional; informational only).
+  expectedDeliveryDate DateTime?  @map("expected_delivery_date") @db.Date
+  orderNotes  String?             @map("order_notes") @db.VarChar(1000)
+  /// When the last outstanding quantity arrived; set together with status RECEIVED.
+  receivedAt  DateTime?           @map("received_at") @db.Timestamptz(3)
+  /// Archive flag orthogonal to status: NULL = active. Restoring clears it.
+  archivedAt  DateTime?           @map("archived_at") @db.Timestamptz(3)
+  /// Module 6. Bumped by a database trigger every time `needed_by` or `expected_delivery_date` changes (by any
+  /// code path). An alert dismissal is tied to the revision it was made on, so a date change automatically
+  /// "un-dismisses" the alert. Never written by the application.
+  dueDateRevision Int             @default(0) @map("due_date_revision")
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  requester        User                  @relation("RequisitionRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  assignedApprover User?                 @relation("RequisitionAssignedApprover", fields: [assignedApproverId], references: [id], onDelete: Restrict)
+  decidedBy        User?                 @relation("RequisitionDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  orderedBy        User?                 @relation("RequisitionOrderedBy", fields: [orderedById], references: [id], onDelete: Restrict)
+  lineItems        RequisitionLineItem[]
+  auditEvents      RequisitionAuditEvent[]
+  receipts         RequisitionReceipt[]
+  alertDismissals  RequisitionAlertDismissal[]
+
+  @@index([requesterId])
+  @@index([assignedApproverId])
+  @@index([status])
+  @@index([archivedAt])
+  @@map("requisitions")
+}
+
+model RequisitionLineItem {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requisitionId String   @map("requisition_id") @db.Uuid
+  /// 1-based position within the requisition.
+  lineNumber    Int      @map("line_number")
+  /// Product / item name (required).
+  itemName      String   @map("item_name") @db.VarChar(255)
+  /// Optional extra detail about the item (specification, model, notes). Empty string when not provided.
+  description   String   @default("") @db.VarChar(255)
+  quantity      Decimal  @db.Decimal(12, 3)
+  unit          String   @default("each") @db.VarChar(20)
+  unitPrice     Decimal  @map("unit_price") @db.Decimal(14, 2)
+  /// quantity x unit_price rounded half-up to 2 decimals; computed by the backend.
+  lineTotal     Decimal  @map("line_total") @db.Decimal(14, 2)
+  /// Running total of everything received so far (Module 4). Always 0 <= receivedQuantity <= quantity
+  /// (CHECK constraint); only ever changed together with an append-only receipt line.
+  receivedQuantity Decimal @default(0) @map("received_quantity") @db.Decimal(12, 3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  requisition  Requisition              @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  receiptLines RequisitionReceiptLine[]
+
+  @@unique([requisitionId, lineNumber])
+  /// Target of the composite foreign key that proves a receipt line belongs to the same requisition.
+  @@unique([id, requisitionId])
+  @@map("requisition_line_items")
+}
+
+enum AuditEventType {
+  APPROVER_ASSIGNED
+  APPROVED
+  REJECTED
+  ORDERED
+  RECEIVED
+  /// Module 6: requisition raised (DRAFT -> DRAFT).
+  CREATED
+  /// Module 6: a draft was edited (DRAFT -> DRAFT); `details` lists what changed.
+  EDITED
+  /// Module 6: DRAFT -> SUBMITTED.
+  SUBMITTED
+  /// Module 6: a delivery that left items outstanding (ORDERED -> ORDERED). The final one is RECEIVED.
+  PARTIALLY_RECEIVED
+  /// Module 6: needed-by / expected delivery date changed on an ORDERED requisition.
+  DELIVERY_DATE_CHANGED
+  /// Module 6: an approver dismissed an overdue-delivery alert.
+  ALERT_DISMISSED
+
+  @@map("audit_event_type")
+}
+
+/// Append-only history of workflow events (Module 3). A database trigger rejects every UPDATE and
+/// DELETE, and the requisition foreign key is RESTRICT, so history cannot be rewritten or cascaded away.
+model RequisitionAuditEvent {
+  id                         String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requisitionId              String            @map("requisition_id") @db.Uuid
+  eventType                  AuditEventType    @map("event_type")
+  actorId                    String            @map("actor_id") @db.Uuid
+  /// Snapshot of the actor at the time, so history stays readable even if the profile changes later.
+  actorName                  String            @map("actor_name") @db.VarChar(100)
+  actorRole                  UserRole          @map("actor_role")
+  previousStatus             RequisitionStatus @map("previous_status")
+  newStatus                  RequisitionStatus @map("new_status")
+  /// Approval comment, assignment note, or the (mandatory) rejection reason.
+  comment                    String?           @db.VarChar(1000)
+  /// APPROVER_ASSIGNED only: who is assigned now / who was assigned before (NULL if nobody).
+  assignedApproverId         String?           @map("assigned_approver_id") @db.Uuid
+  previousAssignedApproverId String?           @map("previous_assigned_approver_id") @db.Uuid
+  /// Module 6: structured facts about the event (what changed, which receipt, which dates). Always an object.
+  details                    Json?
+  /// Module 6: insertion order, used as the tie-breaker when two events share a timestamp.
+  seq                        Int               @unique @default(autoincrement())
+  createdAt                  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  requisition              Requisition @relation(fields: [requisitionId], references: [id], onDelete: Restrict)
+  actor                    User        @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  assignedApprover         User?       @relation("AuditAssignedApprover", fields: [assignedApproverId], references: [id], onDelete: Restrict)
+  previousAssignedApprover User?       @relation("AuditPreviousApprover", fields: [previousAssignedApproverId], references: [id], onDelete: Restrict)
+
+  @@index([requisitionId, createdAt])
+  @@map("requisition_audit_events")
+}
+
+/// One delivery recorded against a requisition (Module 4). Append-only: a database trigger rejects every
+/// UPDATE and DELETE, so previous receiving records can never be overwritten. A correction is a new record.
+model RequisitionReceipt {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requisitionId  String   @map("requisition_id") @db.Uuid
+  receivedById   String   @map("received_by_id") @db.Uuid
+  /// Snapshot of the receiver at the time, so history stays readable if the profile changes later.
+  receiverName   String   @map("receiver_name") @db.VarChar(100)
+  receiverRole   UserRole @map("receiver_role")
+  /// When the goods actually arrived (client-supplied, defaults to now; never in the future).
+  receivedAt     DateTime @map("received_at") @db.Timestamptz(3)
+  comment        String?  @db.VarChar(1000)
+  /// Optional client-generated key: replaying the same key on the same requisition is rejected, so a
+  /// double click / network retry cannot record one delivery twice. NULLs never collide.
+  idempotencyKey String?  @map("idempotency_key") @db.VarChar(100)
+  /// When the record was written (server clock).
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  requisition Requisition              @relation(fields: [requisitionId], references: [id], onDelete: Restrict)
+  receivedBy  User                     @relation("ReceiptReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  lines       RequisitionReceiptLine[]
+
+  @@unique([requisitionId, idempotencyKey])
+  @@unique([id, requisitionId])
+  @@index([requisitionId, createdAt])
+  @@map("requisition_receipts")
+}
+
+/// The quantity of one line item that arrived in one delivery. Append-only like its parent.
+model RequisitionReceiptLine {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  receiptId     String   @map("receipt_id") @db.Uuid
+  /// Denormalised so both composite foreign keys can prove receipt and line item share one requisition.
+  requisitionId String   @map("requisition_id") @db.Uuid
+  lineItemId    String   @map("line_item_id") @db.Uuid
+  /// Always > 0 (CHECK constraint).
+  quantity      Decimal  @db.Decimal(12, 3)
+  comment       String?  @db.VarChar(500)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  receipt  RequisitionReceipt  @relation(fields: [receiptId, requisitionId], references: [id, requisitionId], onDelete: Restrict)
+  lineItem RequisitionLineItem @relation(fields: [lineItemId, requisitionId], references: [id, requisitionId], onDelete: Restrict)
+
+  @@unique([receiptId, lineItemId])
+  @@index([lineItemId])
+  @@map("requisition_receipt_lines")
+}
+
+/// An approver's dismissal of the overdue-delivery alert of one requisition (Module 6). The dismissal belongs
+/// to one `due_date_revision`; when either delivery date changes the revision moves on and the alert is
+/// active again (once overdue). Append-only (trigger rejects UPDATE / DELETE).
+model RequisitionAlertDismissal {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requisitionId   String   @map("requisition_id") @db.Uuid
+  /// requisitions.due_date_revision at the time of dismissal.
+  dueDateRevision Int      @map("due_date_revision")
+  /// The effective due date (earlier of needed-by / expected delivery) that was overdue when dismissed.
+  dueDate         DateTime @map("due_date") @db.Date
+  dismissedById   String   @map("dismissed_by_id") @db.Uuid
+  /// Snapshots, so history stays readable if the profile changes later.
+  dismisserName   String   @map("dismisser_name") @db.VarChar(100)
+  dismisserRole   UserRole @map("dismisser_role")
+  comment         String?  @db.VarChar(500)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  requisition Requisition @relation(fields: [requisitionId], references: [id], onDelete: Restrict)
+  dismissedBy User        @relation("DismissalDismissedBy", fields: [dismissedById], references: [id], onDelete: Restrict)
+
+  /// One dismissal per requisition per due-date revision: concurrent dismissals cannot both succeed.
+  @@unique([requisitionId, dueDateRevision])
+  @@index([dismissedById])
+  @@map("requisition_alert_dismissals")
+}
