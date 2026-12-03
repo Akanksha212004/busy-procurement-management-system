@@ -18,6 +18,19 @@ export function formatCompactCurrency(amount: number): string {
   return formatCurrency(amount);
 }
 
+export function formatQuantity(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 3,
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+/** Send a decimal to the API as a plain string so float noise is not stored. */
+export function toDecimalString(value: number, fractionDigits: number): string {
+  if (!Number.isFinite(value)) return '0';
+  const fixed = value.toFixed(fractionDigits);
+  return fixed.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+}
+
 export function formatInteger(value: number): string {
   return new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 0,

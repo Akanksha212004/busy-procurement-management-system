@@ -1,65 +1,50 @@
-import type { AlertSeverity } from './analytics';
+import type { RequisitionPriority } from './requisition';
+import type { UserRole } from './auth';
 
-export type AlertCategory =
-  | 'APPROVAL_OVERDUE'
-  | 'DELIVERY_OVERDUE'
-  | 'COMPLIANCE_HOLD'
-  | 'INVOICE_VARIANCE'
-  | 'BUDGET_THRESHOLD';
+export interface AlertLine {
+  lineItemId: string;
+  lineNumber: number;
+  itemName: string;
+  unit: string;
+  orderedQuantity: number;
+  receivedQuantity: number;
+  outstandingQuantity: number;
+}
 
-export type AlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+export interface AlertDismissal {
+  id: string;
+  dismissedBy: { id: string; name: string; role: UserRole };
+  dismissedAt: string;
+  comment: string | null;
+}
 
 export interface OverdueAlert {
-  id: string;
-  severity: AlertSeverity;
-  category: AlertCategory;
-  status: AlertStatus;
-  referenceId: string;
-  referenceNumber: string;
-  referenceType: 'REQUISITION' | 'PURCHASE_ORDER';
+  requisitionId: string;
+  requisitionNumber: string;
   title: string;
-  description: string;
-  assignedToName: string;
+  vendorName: string;
   department: string;
-  amount: number;
-  daysOverdue: number;
+  priority: RequisitionPriority;
+  requester: { id: string; name: string; email: string; department: string };
+  neededBy: string | null;
+  expectedDeliveryDate: string | null;
   dueDate: string;
-  createdAt: string;
-  acknowledgedAt?: string;
-  lastReminderSentAt?: string;
+  dueDateSource: 'NEEDED_BY' | 'EXPECTED_DELIVERY_DATE' | 'BOTH';
+  daysOverdue: number;
+  openLines: number;
+  outstandingValue: number;
+  lines: AlertLine[];
+  status: 'ACTIVE' | 'DISMISSED';
+  dismissal: AlertDismissal | null;
 }
 
-export interface AlertsSummary {
-  totalOpen: number;
-  criticalCount: number;
-  highCount: number;
-  warningCount: number;
-  totalAtRiskAmount: number;
-  avgOverdueDays: number;
-}
-
-export interface AlertFilterParams {
-  search?: string;
-  severity?: AlertSeverity | 'ALL';
-  category?: AlertCategory | 'ALL';
-  status?: AlertStatus | 'ALL';
-  page?: number;
-  pageSize?: number;
-}
-
-export interface AlertsListResponse {
+export interface OverdueAlertPage {
   items: OverdueAlert[];
-  total: number;
   page: number;
   pageSize: number;
+  total: number;
   totalPages: number;
-  summary: AlertsSummary;
+  summary: { active: number; dismissed: number };
 }
 
-export interface AcknowledgeAlertPayload {
-  note?: string;
-}
-
-export interface SendReminderPayload {
-  message?: string;
-}
+export type AlertListStatus = 'active' | 'dismissed' | 'all';

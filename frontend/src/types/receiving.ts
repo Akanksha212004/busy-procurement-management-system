@@ -1,65 +1,67 @@
-export type ItemCondition = 'GOOD' | 'DAMAGED';
+import type { Requisition, RequisitionStatus } from './requisition';
+import type { UserRole } from './auth';
 
-export type PurchaseOrderStatus =
-  | 'AWAITING_DELIVERY'
-  | 'PARTIALLY_RECEIVED'
-  | 'COMPLETED';
-
-export interface ReceivingLineItem {
+export interface ReceiptLine {
   id: string;
-  sku: string;
-  itemName: string;
-  orderedQty: number;
-  previouslyReceivedQty: number;
-  remainingQty: number;
+  lineItem: { id: string; lineNumber: number; itemName: string; unit: string };
+  quantity: number;
+  comment: string | null;
 }
 
-export interface PurchaseOrder {
+export interface Receipt {
   id: string;
-  poNumber: string;
-  requisitionId: string;
-  requisitionNumber: string;
-  vendorName: string;
-  expectedDeliveryDate: string;
-  expectedDeliveryLabel: string;
-  status: PurchaseOrderStatus;
-  lineItems: ReceivingLineItem[];
-  receiptHistory?: ReceiptRecord[];
-}
-
-export interface PurchaseOrderSummaryItem {
-  id: string;
-  poNumber: string;
-  requisitionNumber: string;
-  vendorName: string;
-  expectedDeliveryLabel: string;
-  status: PurchaseOrderStatus;
-  totalOrderedUnits: number;
-  totalReceivedUnits: number;
-}
-
-export interface ReceiptLineEntry {
-  lineItemId: string;
-  sku: string;
-  receiveNowQty: number;
-  condition: ItemCondition;
-  damageNotes?: string;
-}
-
-export interface RecordReceiptPayload {
-  purchaseOrderId: string;
-  receiptType: 'PARTIAL' | 'COMPLETE';
-  entries: ReceiptLineEntry[];
-  notes?: string;
-}
-
-export interface ReceiptRecord {
-  id: string;
-  purchaseOrderId: string;
+  receivedAt: string;
   recordedAt: string;
-  recordedByName: string;
-  receiptType: 'PARTIAL' | 'COMPLETE';
-  totalUnitsReceived: number;
-  damagedUnitsCount: number;
-  notes?: string;
+  receivedBy: { id: string; name: string; role: UserRole };
+  comment: string | null;
+  lines: ReceiptLine[];
+}
+
+export type LineReceivingStatus = 'NOT_RECEIVED' | 'PARTIALLY_RECEIVED' | 'FULLY_RECEIVED';
+
+export interface LineReceivingProgress {
+  lineItemId: string;
+  lineNumber: number;
+  itemName: string;
+  unit: string;
+  orderedQuantity: number;
+  receivedQuantity: number;
+  outstandingQuantity: number;
+  status: LineReceivingStatus;
+}
+
+export interface ReceivingHistory {
+  requisitionStatus: RequisitionStatus;
+  items: Receipt[];
+  progress: { isFullyReceived: boolean; lines: LineReceivingProgress[] };
+}
+
+export interface ReceiveItemInput {
+  lineItemId: string;
+  quantity: number | string;
+  comment?: string | null;
+}
+
+export interface ReceivePayload {
+  items: ReceiveItemInput[];
+  receivedAt?: string;
+  comment?: string | null;
+  idempotencyKey?: string;
+}
+
+export interface OrderPayload {
+  purchaseOrderNumber?: string | null;
+  expectedDeliveryDate?: string | null;
+  notes?: string | null;
+}
+
+export interface ReceiveResult {
+  receipt: Receipt;
+  requisition: Requisition;
+}
+
+export interface DeliveryDatePayload {
+  neededBy?: string | null;
+  expectedDeliveryDate?: string | null;
+  comment?: string | null;
 }

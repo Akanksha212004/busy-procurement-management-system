@@ -1,32 +1,17 @@
-/**
- * System roles strictly enforced across authentication, routing, and UI actions.
- */
 export type UserRole = 'REQUESTER' | 'APPROVER';
 
-export interface NotificationPreferences {
-  emailOnApproval: boolean;
-  emailOnRejection: boolean;
-  emailOnOverdueAlert: boolean;
-  dailyDigest: boolean;
-}
-
+/** Account returned by login, registration, and GET /auth/me. */
 export interface User {
   id: string;
   name: string;
   email: string;
   initials: string;
   role: UserRole;
+  /** Always present. Empty string when no department was set. */
   department: string;
-  costCenterCode?: string;
-  jobTitle?: string;
-  phone?: string;
-  avatarUrl?: string;
-  /** Maximum dollar amount an APPROVER is authorized to approve without escalation. */
+  /** Present only for approvers. Exact dollar limit stored by the server. */
   approvalLimit?: number;
-  status?: 'ACTIVE' | 'INACTIVE';
-  lastLoginAt?: string;
-  createdAt?: string;
-  notifications?: NotificationPreferences;
+  createdAt: string;
 }
 
 export interface LoginCredentials {
@@ -35,25 +20,15 @@ export interface LoginCredentials {
   rememberMe: boolean;
 }
 
+export interface RegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+  department?: string;
+}
+
+/** Login and registration set an HttpOnly session cookie. There is no access token. */
 export interface AuthSession {
   user: User;
-  accessToken: string;
   expiresAt: string;
-}
-
-export interface ForgotPasswordPayload {
-  email: string;
-}
-
-export interface UpdateProfilePayload {
-  name: string;
-  department: string;
-  jobTitle?: string;
-  phone?: string;
-  notifications: NotificationPreferences;
-}
-
-export interface ChangePasswordPayload {
-  currentPassword: string;
-  newPassword: string;
 }

@@ -1,60 +1,101 @@
-export type AnalyticsDateRange =
-  | 'LAST_30_DAYS'
-  | 'LAST_90_DAYS'
-  | 'YEAR_TO_DATE'
-  | 'LAST_12_MONTHS';
+import type { RequisitionPriority, RequisitionStatus } from './requisition';
 
-export const ANALYTICS_DATE_RANGE_LABELS: Record<AnalyticsDateRange, string> = {
-  LAST_30_DAYS: 'Last 30 Days',
-  LAST_90_DAYS: 'Last 90 Days',
-  YEAR_TO_DATE: 'Year to Date',
-  LAST_12_MONTHS: 'Last 12 Months',
-};
-
-export type AlertSeverity = 'CRITICAL' | 'HIGH' | 'WARNING';
-
-export interface AnalyticsKpiSummary {
-  totalSpend: number;
-  totalSpendDelta: string;
-  priorSpendComparison: string;
-  avgCycleTimeDays: number;
-  cycleTimeDelta: string;
-  targetSlaDays: number;
-  onTimeDeliveryPct: number;
-  onTimeDeliveryDelta: string;
-  onScheduleSummary: string;
-  overdueApprovalsCount: number;
-  oldestPendingLabel: string;
+export interface TrendPoint {
+  weekStart: string;
+  weekEnd: string;
+  created: number;
+  submitted: number;
+  submittedAmount: number;
+  approved: number;
+  rejected: number;
 }
 
-export interface MonthlySpendPoint {
-  month: string;
-  actualSpend: number;
-  budgetCap: number;
+export interface TrendsResult {
+  weeks: number;
+  timezone: 'UTC';
+  from: string;
+  to: string;
+  points: TrendPoint[];
+  totals: Omit<TrendPoint, 'weekStart' | 'weekEnd'>;
 }
 
-export interface CategorySpendItem {
-  name: string;
-  amount: number;
+export interface StatusBucket {
+  status: RequisitionStatus;
+  count: number;
+  totalAmount: number;
   percentage: number;
-  colorHex: string;
 }
 
-export interface AnalyticsAlertPreview {
+export interface StatusDistribution {
+  archived: 'active' | 'archived' | 'all';
+  total: number;
+  totalAmount: number;
+  items: StatusBucket[];
+}
+
+export interface SpendWeek {
+  weekStart: string;
+  weekEnd: string;
+  orders: number;
+  committed: number;
+}
+
+export interface SpendGroup {
+  name: string;
+  orders: number;
+  committed: number;
+}
+
+export interface SpendResult {
+  weeks: number;
+  timezone: 'UTC';
+  from: string;
+  to: string;
+  summary: {
+    orders: number;
+    committed: number;
+    received: number;
+    outstanding: number;
+  };
+  weekly: SpendWeek[];
+  byDepartment: SpendGroup[];
+  byVendor: SpendGroup[];
+}
+
+export interface OverdueCommitment {
   id: string;
-  severity: AlertSeverity;
-  referenceId: string;
-  referenceNumber: string;
-  referenceType: 'REQUISITION' | 'PURCHASE_ORDER';
+  requisitionNumber: string;
   title: string;
-  subtitle: string;
+  vendorName: string;
+  department: string;
+  priority: RequisitionPriority;
+  purchaseOrderNumber: string | null;
+  requester: { id: string; name: string; email: string; department: string };
+  orderedAt: string | null;
+  expectedDeliveryDate: string;
+  daysOverdue: number;
+  openLines: number;
+  totalAmount: number;
+  outstandingValue: number;
 }
 
-export interface AnalyticsDashboardData {
-  dateRange: AnalyticsDateRange;
-  updatedAt: string;
-  kpis: AnalyticsKpiSummary;
-  monthlySpend: MonthlySpendPoint[];
-  categorySpend: CategorySpendItem[];
-  alerts: AnalyticsAlertPreview[];
+export interface OverdueCommitmentsPage {
+  asOf: string;
+  items: OverdueCommitment[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  summary: {
+    requisitions: number;
+    lines: number;
+    outstandingValue: number;
+  };
+}
+
+export interface OpenCommitmentExportQuery {
+  overdue?: boolean;
+  vendor?: string;
+  department?: string;
+  priority?: RequisitionPriority;
 }

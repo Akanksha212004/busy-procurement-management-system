@@ -1,6 +1,4 @@
-export const API_BASE_URL: string = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
-)
+export const API_BASE_URL: string = (process.env.NEXT_PUBLIC_API_BASE_URL ?? '')
   .trim()
   .replace(/\/+$/, '');
 
@@ -12,63 +10,48 @@ export const isBackendConfigured = (): boolean => API_BASE_URL.length > 0;
 
 export const API_ENDPOINTS = {
   auth: {
+    register: '/auth/register',
     login: '/auth/login',
-    sso: '/auth/sso',
     logout: '/auth/logout',
     me: '/auth/me',
-    forgotPassword: '/auth/forgot-password',
-    profile: '/auth/profile',
-    changePassword: '/auth/change-password',
-  },
-  reference: {
-    vendors: '/vendors',
-    departments: '/departments',
   },
   requisitions: {
     list: '/requisitions',
     detail: (id: string) => `/requisitions/${encodeURIComponent(id)}`,
-    create: '/requisitions',
-    update: (id: string) => `/requisitions/${encodeURIComponent(id)}`,
-    saveDraft: '/requisitions/drafts',
     submit: (id: string) => `/requisitions/${encodeURIComponent(id)}/submit`,
-    cancel: (id: string) => `/requisitions/${encodeURIComponent(id)}/cancel`,
+    archive: (id: string) => `/requisitions/${encodeURIComponent(id)}/archive`,
+    restore: (id: string) => `/requisitions/${encodeURIComponent(id)}/restore`,
+    eligibleApprovers: (id: string) =>
+      `/requisitions/${encodeURIComponent(id)}/eligible-approvers`,
+    assignApprover: (id: string) =>
+      `/requisitions/${encodeURIComponent(id)}/assign-approver`,
     approve: (id: string) => `/requisitions/${encodeURIComponent(id)}/approve`,
     reject: (id: string) => `/requisitions/${encodeURIComponent(id)}/reject`,
-    requestChanges: (id: string) =>
-      `/requisitions/${encodeURIComponent(id)}/request-changes`,
-    batchApprove: '/requisitions/batch-approve',
-    comments: (id: string) =>
-      `/requisitions/${encodeURIComponent(id)}/comments`,
-    exportCsv: '/requisitions/export',
-    requesterSummary: '/dashboard/requester/summary',
-    approverSummary: '/dashboard/approver/summary',
-    approverQueue: '/dashboard/approver/queue',
-    approvalStats: '/dashboard/approver/statistics',
-    approvalPolicy: '/settings/approval-policy',
+    bulkApprove: '/requisitions/bulk-approve',
+    history: (id: string) => `/requisitions/${encodeURIComponent(id)}/history`,
+    order: (id: string) => `/requisitions/${encodeURIComponent(id)}/order`,
+    receive: (id: string) => `/requisitions/${encodeURIComponent(id)}/receive`,
+    receivingHistory: (id: string) =>
+      `/requisitions/${encodeURIComponent(id)}/receiving-history`,
+    deliveryDates: (id: string) =>
+      `/requisitions/${encodeURIComponent(id)}/delivery-dates`,
   },
-  receiving: {
-    listPurchaseOrders: '/receiving/purchase-orders',
-    activePurchaseOrder: '/receiving/purchase-orders/active',
-    purchaseOrderById: (id: string) =>
-      `/receiving/purchase-orders/${encodeURIComponent(id)}`,
-    recordReceipt: (poId: string) =>
-      `/receiving/purchase-orders/${encodeURIComponent(poId)}/receipts`,
-    exportLog: '/receiving/export',
+  dashboard: {
+    requester: '/dashboard/requester',
+    approver: '/dashboard/approver',
   },
   analytics: {
-    overview: '/analytics/overview',
-    downloadReport: '/analytics/reports/download',
+    trends: '/analytics/trends',
+    statusDistribution: '/analytics/status-distribution',
+    spend: '/analytics/spend',
+    overdueCommitments: '/analytics/overdue-commitments',
+  },
+  commitments: {
+    exportOpen: '/commitments/open/export',
   },
   alerts: {
-    list: '/alerts',
-    summary: '/alerts/summary',
-    acknowledge: (id: string) => `/alerts/${encodeURIComponent(id)}/acknowledge`,
-    remind: (id: string) => `/alerts/${encodeURIComponent(id)}/remind`,
-    exportCsv: '/alerts/export',
-  },
-  audit: {
-    list: '/audit-logs',
-    summary: '/audit-logs/summary',
-    exportCsv: '/audit-logs/export',
+    list: '/alerts/overdue-deliveries',
+    dismiss: (id: string) =>
+      `/alerts/overdue-deliveries/${encodeURIComponent(id)}/dismiss`,
   },
 } as const;

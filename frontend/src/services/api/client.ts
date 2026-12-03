@@ -24,7 +24,7 @@ export class BackendNotConnectedError extends ApiError {
   constructor(method: string, endpoint: string) {
     super({
       code: 'BACKEND_NOT_CONNECTED',
-      message: `Backend API is not configured. Set NEXT_PUBLIC_API_BASE_URL in .env.local to connect ${method} ${endpoint}.`,
+      message: `The server address is not configured. Set NEXT_PUBLIC_API_BASE_URL before using ${method} ${endpoint}.`,
     });
     this.name = 'BackendNotConnectedError';
     this.method = method;
@@ -52,8 +52,19 @@ export function isNetworkUnavailableError(error: unknown): boolean {
 
 export function getErrorMessage(
   error: unknown,
-  fallback = 'An unexpected error occurred while contacting the backend API.'
+  fallback = 'Something went wrong while contacting the server.'
 ): string {
+  if (error instanceof ApiError) {
+    const details = error.details
+      ? Object.values(error.details)
+          .flat()
+          .filter((message) => typeof message === 'string' && message.trim())
+      : [];
+    if (details.length > 0) {
+      return details.join(' ');
+    }
+    return error.message || fallback;
+  }
   if (error instanceof Error && error.message) {
     return error.message;
   }
@@ -61,16 +72,7 @@ export function getErrorMessage(
 }
 
 class HttpApiClient {
-  private authToken: string | null = null;
   private unauthorizedHandler: (() => void) | null = null;
-
-  public setAuthToken(token: string | null): void {
-    this.authToken = token;
-  }
-
-  public getAuthToken(): string | null {
-    return this.authToken;
-  }
 
   public onUnauthorized(handler: (() => void) | null): void {
     this.unauthorizedHandler = handler;
@@ -98,14 +100,16 @@ class HttpApiClient {
   }
 
   private buildHeaders(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     hasBody: boolean,
     accept: string,
     customHeaders?: Record<string, string>
   ): Record<string, string> {
     return {
       Accept: accept,
+      // Cookie-authenticated changes must send this header or the API returns 403.
+      ...(method !== 'GET' ? { 'X-Requested-With': 'XMLHttpRequest' } : {}),
       ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
-      ...(this.authToken ? { Authorization: `Bearer ${this.authToken}` } : {}),
       ...customHeaders,
     };
   }
@@ -165,6 +169,7 @@ class HttpApiClient {
         method,
         credentials: 'include',
         headers: this.buildHeaders(
+          method,
           body !== undefined,
           'application/json',
           config?.headers
@@ -194,15 +199,15 @@ class HttpApiClient {
         throw new ApiError({
           code: 'REQUEST_TIMEOUT',
           message:
-            'The request timed out while contacting the procurement backend API.',
+            'The request timed out. Check that the server is running, then try again.',
         });
       }
       throw new ApiError({
         code: 'NETWORK_ERROR',
         message:
           error instanceof Error
-            ? `Unable to reach the backend API (${error.message}).`
-            : 'Unable to reach the procurement backend API.',
+            ? `Could not reach the server (${error.message}).`
+            : 'Could not reach the server.',
       });
     } finally {
       window.clearTimeout(timeoutId);
@@ -227,7 +232,12 @@ class HttpApiClient {
       const response = await fetch(this.buildUrl(endpoint, config?.params), {
         method: 'GET',
         credentials: 'include',
-        headers: this.buildHeaders(false, 'text/csv, application/octet-stream, */*', config?.headers),
+        headers: this.buildHeaders(
+          'GET',
+          false,
+          'text/csv, application/octet-stream, */*',
+          config?.headers
+        ),
         signal: config?.signal ?? controller.signal,
       });
 
@@ -243,12 +253,12 @@ class HttpApiClient {
       if (error instanceof DOMException && error.name === 'AbortError') {
         throw new ApiError({
           code: 'REQUEST_TIMEOUT',
-          message: 'Export timed out while contacting the procurement backend API.',
+          message: 'The download timed out. Try again with a narrower filter.',
         });
       }
       throw new ApiError({
         code: 'NETWORK_ERROR',
-        message: 'Unable to reach the backend API to export data.',
+        message: 'Could not reach the server to download the file.',
       });
     } finally {
       window.clearTimeout(timeoutId);

@@ -1,207 +1,203 @@
+
+import type { ApiRequestConfig } from '@/src/types';
 import type {
   ApiResponse,
-  ApprovalDecisionPayload,
-  ApprovalPolicy,
-  ApprovalStatistics,
-  ApproverDashboardSummary,
-  BulkApprovalPayload,
+  AuditEvent,
   BulkApprovalResult,
-  CreateRequisitionPayload,
-  Department,
-  RequesterDashboardSummary,
+  DeliveryDatePayload,
+  EligibleApprover,
+  OrderPayload,
+  ReceivePayload,
+  ReceiveResult,
+  ReceivingHistory,
   Requisition,
-  RequisitionComment,
-  RequisitionFilterParams,
-  RequisitionListResponse,
-  UpdateRequisitionPayload,
-  Vendor,
+  RequisitionListQuery,
+  RequisitionPage,
+  RequisitionWritePayload,
 } from '@/src/types';
+
 import { apiClient } from './client';
 import { API_ENDPOINTS } from './config';
 
+function listParams(
+  query: RequisitionListQuery
+): ApiRequestConfig['params'] {
+  return {
+    page: query.page,
+    pageSize: query.pageSize,
+    status: query.status,
+    archived: query.archived,
+    mine:
+      query.mine === undefined
+        ? undefined
+        : String(query.mine),
+    assignedToMe:
+      query.assignedToMe === undefined
+        ? undefined
+        : String(query.assignedToMe),
+    q: query.q,
+    sortBy: query.sortBy,
+    sortOrder: query.sortOrder,
+    priority: query.priority,
+    department: query.department,
+    vendor: query.vendor,
+    requesterId: query.requesterId,
+    createdFrom: query.createdFrom,
+    createdTo: query.createdTo,
+    neededFrom: query.neededFrom,
+    neededTo: query.neededTo,
+    minAmount: query.minAmount,
+    maxAmount: query.maxAmount,
+    overdue:
+      query.overdue === undefined
+        ? undefined
+        : String(query.overdue),
+  };
+}
+
 export const requisitionsService = {
   list(
-    params?: RequisitionFilterParams
-  ): Promise<ApiResponse<RequisitionListResponse>> {
-    return apiClient.get<ApiResponse<RequisitionListResponse>>(
+    query: RequisitionListQuery = {}
+  ): Promise<ApiResponse<RequisitionPage>> {
+    return apiClient.get(API_ENDPOINTS.requisitions.list, {
+      params: listParams(query),
+    });
+  },
+
+  get(id: string): Promise<ApiResponse<Requisition>> {
+    return apiClient.get(API_ENDPOINTS.requisitions.detail(id));
+  },
+
+  create(
+    payload: RequisitionWritePayload
+  ): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
       API_ENDPOINTS.requisitions.list,
-      {
-        params: {
-          search: params?.search,
-          status:
-            params?.status && params.status !== 'ALL'
-              ? params.status
-              : undefined,
-          department:
-            params?.department && params.department !== 'ALL'
-              ? params.department
-              : undefined,
-          dateFrom: params?.dateFrom,
-          dateTo: params?.dateTo,
-          sortBy: params?.sortBy,
-          page: params?.page,
-          pageSize: params?.pageSize,
-          mineOnly: params?.mineOnly,
-        },
-      }
-    );
-  },
-
-  getById(id: string): Promise<ApiResponse<Requisition>> {
-    return apiClient.get<ApiResponse<Requisition>>(
-      API_ENDPOINTS.requisitions.detail(id)
-    );
-  },
-
-  create(payload: CreateRequisitionPayload): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
-      API_ENDPOINTS.requisitions.create,
       payload
     );
   },
 
   update(
     id: string,
-    payload: UpdateRequisitionPayload
+    payload: RequisitionWritePayload
   ): Promise<ApiResponse<Requisition>> {
-    return apiClient.patch<ApiResponse<Requisition>>(
-      API_ENDPOINTS.requisitions.update(id),
+    return apiClient.put(
+      API_ENDPOINTS.requisitions.detail(id),
       payload
     );
   },
 
-  saveDraft(
-    payload: CreateRequisitionPayload
-  ): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
-      API_ENDPOINTS.requisitions.saveDraft,
-      payload
-    );
-  },
-
-  submitDraft(id: string): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
+  submit(id: string): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
       API_ENDPOINTS.requisitions.submit(id)
     );
   },
 
-  cancel(id: string, reason?: string): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
-      API_ENDPOINTS.requisitions.cancel(id),
-      { reason }
+  archive(id: string): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
+      API_ENDPOINTS.requisitions.archive(id)
+    );
+  },
+
+  restore(id: string): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
+      API_ENDPOINTS.requisitions.restore(id)
+    );
+  },
+
+  eligibleApprovers(
+    id: string
+  ): Promise<ApiResponse<EligibleApprover[]>> {
+    return apiClient.get(
+      API_ENDPOINTS.requisitions.eligibleApprovers(id)
+    );
+  },
+
+  assignApprover(
+    id: string,
+    body: { approverId: string; comment?: string }
+  ): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
+      API_ENDPOINTS.requisitions.assignApprover(id),
+      body
     );
   },
 
   approve(
     id: string,
-    payload?: Omit<ApprovalDecisionPayload, 'requisitionId' | 'decision'>
+    comment?: string
   ): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
+    return apiClient.post(
       API_ENDPOINTS.requisitions.approve(id),
-      payload
+      comment ? { comment } : {}
     );
   },
 
-  reject(id: string, reason: string): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
+  reject(
+    id: string,
+    reason: string
+  ): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
       API_ENDPOINTS.requisitions.reject(id),
       { reason }
     );
   },
 
-  requestChanges(
-    id: string,
-    reason: string
-  ): Promise<ApiResponse<Requisition>> {
-    return apiClient.post<ApiResponse<Requisition>>(
-      API_ENDPOINTS.requisitions.requestChanges(id),
-      { reason }
+  bulkApprove(
+    ids: string[],
+    comment?: string
+  ): Promise<ApiResponse<BulkApprovalResult>> {
+    return apiClient.post(
+      API_ENDPOINTS.requisitions.bulkApprove,
+      {
+        ids,
+        ...(comment ? { comment } : {}),
+      }
     );
   },
 
-  batchApprove(
-    payload: BulkApprovalPayload
-  ): Promise<ApiResponse<BulkApprovalResult>> {
-    return apiClient.post<ApiResponse<BulkApprovalResult>>(
-      API_ENDPOINTS.requisitions.batchApprove,
+  history(
+    id: string
+  ): Promise<ApiResponse<{ items: AuditEvent[] }>> {
+    return apiClient.get(
+      API_ENDPOINTS.requisitions.history(id)
+    );
+  },
+
+  order(
+    id: string,
+    payload: OrderPayload
+  ): Promise<ApiResponse<Requisition>> {
+    return apiClient.post(
+      API_ENDPOINTS.requisitions.order(id),
       payload
     );
   },
 
-  addComment(
+  receive(
     id: string,
-    body: string
-  ): Promise<ApiResponse<RequisitionComment>> {
-    return apiClient.post<ApiResponse<RequisitionComment>>(
-      API_ENDPOINTS.requisitions.comments(id),
-      { body }
+    payload: ReceivePayload
+  ): Promise<ApiResponse<ReceiveResult>> {
+    return apiClient.post(
+      API_ENDPOINTS.requisitions.receive(id),
+      payload
     );
   },
 
-  exportCsv(params?: RequisitionFilterParams): Promise<Blob> {
-    return apiClient.downloadBlob(API_ENDPOINTS.requisitions.exportCsv, {
-      params: {
-        search: params?.search,
-        status:
-          params?.status && params.status !== 'ALL' ? params.status : undefined,
-        department:
-          params?.department && params.department !== 'ALL'
-            ? params.department
-            : undefined,
-        dateFrom: params?.dateFrom,
-        dateTo: params?.dateTo,
-        sortBy: params?.sortBy,
-        mineOnly: params?.mineOnly,
-      },
-    });
-  },
-
-  listVendors(): Promise<ApiResponse<Vendor[]>> {
-    return apiClient.get<ApiResponse<Vendor[]>>(API_ENDPOINTS.reference.vendors);
-  },
-
-  listDepartments(): Promise<ApiResponse<Department[]>> {
-    return apiClient.get<ApiResponse<Department[]>>(
-      API_ENDPOINTS.reference.departments
+  receivingHistory(
+    id: string
+  ): Promise<ApiResponse<ReceivingHistory>> {
+    return apiClient.get(
+      API_ENDPOINTS.requisitions.receivingHistory(id)
     );
   },
 
-  getRequesterSummary(): Promise<ApiResponse<RequesterDashboardSummary>> {
-    return apiClient.get<ApiResponse<RequesterDashboardSummary>>(
-      API_ENDPOINTS.requisitions.requesterSummary
-    );
-  },
-
-  getApproverSummary(): Promise<ApiResponse<ApproverDashboardSummary>> {
-    return apiClient.get<ApiResponse<ApproverDashboardSummary>>(
-      API_ENDPOINTS.requisitions.approverSummary
-    );
-  },
-
-  getApproverQueue(filter?: 'all' | 'urgent' | 'high'): Promise<ApiResponse<Requisition[]>> {
-    return apiClient.get<ApiResponse<Requisition[]>>(
-      API_ENDPOINTS.requisitions.approverQueue,
-      { params: { filter } }
-    );
-  },
-
-  getApprovalStatistics(): Promise<ApiResponse<ApprovalStatistics>> {
-    return apiClient.get<ApiResponse<ApprovalStatistics>>(
-      API_ENDPOINTS.requisitions.approvalStats
-    );
-  },
-
-  getApprovalPolicy(): Promise<ApiResponse<ApprovalPolicy>> {
-    return apiClient.get<ApiResponse<ApprovalPolicy>>(
-      API_ENDPOINTS.requisitions.approvalPolicy
-    );
-  },
-
-  updateApprovalPolicy(
-    payload: ApprovalPolicy
-  ): Promise<ApiResponse<ApprovalPolicy>> {
-    return apiClient.put<ApiResponse<ApprovalPolicy>>(
-      API_ENDPOINTS.requisitions.approvalPolicy,
+  changeDeliveryDates(
+    id: string,
+    payload: DeliveryDatePayload
+  ): Promise<ApiResponse<Requisition>> {
+    return apiClient.patch(
+      API_ENDPOINTS.requisitions.deliveryDates(id),
       payload
     );
   },
