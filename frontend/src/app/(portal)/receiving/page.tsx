@@ -3,31 +3,24 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { getErrorMessage, receivingService } from '@/src/services/api';
-import type {
-  ItemCondition,
-  PurchaseOrder,
-  PurchaseOrderSummaryItem,
-  ReceiptLineEntry,
-} from '@/src/types';
+import { getErrorMessage, requisitionsService } from '@/src/services/api';
+import type { Requisition } from '@/src/types';
 import {
   Button,
   EmptyState,
   ErrorState,
   Icon,
   LoadingTableSkeleton,
-  PurchaseOrderStatusBadge,
   TextareaInput,
   useToast,
 } from '@/src/components/ui';
-import { formatDateTime } from '@/src/lib/dates';
-import { triggerFileDownload } from '@/src/lib/csv';
+import { formatDisplayDate } from '@/src/lib/dates';
 
 const GAUGE_CIRCUMFERENCE = 138.23;
 
 interface LineDraftState {
-  receiveNowQty: number;
-  condition: ItemCondition;
+  quantity: string;
+  comment: string;
 }
 
 function ReceivingPageContent() {
@@ -35,64 +28,69 @@ function ReceivingPageContent() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
 
-  const requestedPoId = searchParams.get('po');
+  const requestedId = searchParams.get('id') ?? searchParams.get('po');
 
-  const [poList, setPoList] = useState<PurchaseOrderSummaryItem[]>([]);
-  const [purchaseOrder, setPurchaseOrder] = useState<PurchaseOrder | null>(null);
+  const [orderedList, setOrderedList] = useState<Requisition[]>([]);
+  const [requisition, setRequisition] = useState<Requisition | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [lineDrafts, setLineDrafts] = useState<Record<string, LineDraftState>>(
     {}
   );
-  const [notes, setNotes] = useState('');
-  const [submittingType, setSubmittingType] = useState<
-    'PARTIAL' | 'COMPLETE' | null
-  >(null);
-  const [exporting, setExporting] = useState(false);
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const initDraftsFromPo = useCallback((po: PurchaseOrder | null) => {
-    if (!po) {
+  const initDrafts = useCallback((req: Requisition | null) => {
+    if (!req?.lineItems) {
       setLineDrafts({});
       return;
     }
     const next: Record<string, LineDraftState> = {};
-    for (const item of po.lineItems) {
-      next[item.id] = { receiveNowQty: 0, condition: 'GOOD' };
+    for (const item of req.lineItems) {
+      next[item.id] = { quantity: '', comment: '' };
     }
     setLineDrafts(next);
-    setNotes('');
+    setComment('');
   }, []);
 
   const loadReceivingData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [listRes, poRes] = await Promise.all([
-        receivingService.listPurchaseOrders().catch(() => null),
-        requestedPoId
-          ? receivingService.getPurchaseOrderById(requestedPoId)
-          : receivingService.getActivePurchaseOrder(),
-      ]);
-      if (listRes) {
-        setPoList(listRes.data);
+      const listRes = await requisitionsService.list({
+        status: 'ORDERED',
+        archived: 'active',
+        pageSize: 50,
+      });
+      const list = listRes.data.items;
+      setOrderedList(list);
+
+      const targetId = requestedId ?? list[0]?.id;
+      if (!targetId) {
+        setRequisition(null);
+        initDrafts(null);
+        return;
       }
-      setPurchaseOrder(poRes.data);
-      initDraftsFromPo(poRes.data);
+
+      const detailRes = await requisitionsService.get(targetId);
+      setRequisition(detailRes.data);
+      initDrafts(detailRes.data);
     } catch (err) {
-      setPurchaseOrder(null);
+      setRequisition(null);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [requestedPoId, initDraftsFromPo]);
+  }, [requestedId, initDrafts]);
 
   useEffect(() => {
     void loadReceivingData();
   }, [loadReceivingData]);
 
   const metrics = useMemo(() => {
-    if (!purchaseOrder) {
+    const lines = requisition?.lineItems ?? [];
+    if (lines.length === 0) {
       return {
         totalOrdered: 0,
         totalPrev: 0,
@@ -101,7 +99,6 @@ function ReceivingPageContent() {
         activeLines: 0,
         pct: 0,
         dashOffset: GAUGE_CIRCUMFERENCE,
-        allRemainingCovered: false,
       };
     }
 
@@ -109,23 +106,20 @@ function ReceivingPageContent() {
     let totalPrev = 0;
     let totalReceivingNow = 0;
     let activeLines = 0;
-    let totalRemaining = 0;
 
-    for (const item of purchaseOrder.lineItems) {
-      const draft = lineDrafts[item.id];
-      const receiveNow = draft?.receiveNowQty ?? 0;
-      totalOrdered += item.orderedQty;
-      totalPrev += item.previouslyReceivedQty;
-      totalRemaining += item.remainingQty;
-      totalReceivingNow += receiveNow;
-      if (receiveNow > 0) activeLines++;
+    for (const item of lines) {
+      const draftQty = Number(lineDrafts[item.id]?.quantity || 0);
+      const validQty = Number.isFinite(draftQty) && draftQty > 0 ? draftQty : 0;
+      totalOrdered += item.quantity;
+      totalPrev += item.receivedQuantity;
+      totalReceivingNow += validQty;
+      if (validQty > 0) activeLines++;
     }
 
-    const totalFulfilled = totalPrev + totalReceivingNow;
+    const totalFulfilled = Math.min(totalOrdered, totalPrev + totalReceivingNow);
     const pct =
       totalOrdered > 0 ? Math.round((totalFulfilled / totalOrdered) * 100) : 0;
-    const dashOffset =
-      GAUGE_CIRCUMFERENCE - (pct / 100) * GAUGE_CIRCUMFERENCE;
+    const dashOffset = GAUGE_CIRCUMFERENCE - (pct / 100) * GAUGE_CIRCUMFERENCE;
 
     return {
       totalOrdered,
@@ -135,116 +129,86 @@ function ReceivingPageContent() {
       activeLines,
       pct,
       dashOffset,
-      allRemainingCovered:
-        totalRemaining > 0 && totalReceivingNow >= totalRemaining,
     };
-  }, [purchaseOrder, lineDrafts]);
+  }, [requisition, lineDrafts]);
 
-  const setLineQty = (lineId: string, rawValue: number, maxQty: number) => {
-    const safeVal = Number.isFinite(rawValue)
-      ? Math.max(0, Math.min(maxQty, Math.floor(rawValue)))
-      : 0;
+  const setLineQty = (lineId: string, value: string) => {
     setLineDrafts((prev) => ({
       ...prev,
       [lineId]: {
-        condition: prev[lineId]?.condition ?? 'GOOD',
-        receiveNowQty: safeVal,
+        comment: prev[lineId]?.comment ?? '',
+        quantity: value,
       },
     }));
   };
 
-  const setLineCondition = (lineId: string, condition: ItemCondition) => {
+  const setLineComment = (lineId: string, value: string) => {
     setLineDrafts((prev) => ({
       ...prev,
       [lineId]: {
-        receiveNowQty: prev[lineId]?.receiveNowQty ?? 0,
-        condition,
+        quantity: prev[lineId]?.quantity ?? '',
+        comment: value,
       },
     }));
   };
 
   const handlePopulateAllRemaining = () => {
-    if (!purchaseOrder) return;
+    if (!requisition?.lineItems) return;
     const next: Record<string, LineDraftState> = {};
-    for (const item of purchaseOrder.lineItems) {
+    for (const item of requisition.lineItems) {
       next[item.id] = {
-        receiveNowQty: item.remainingQty,
-        condition: lineDrafts[item.id]?.condition ?? 'GOOD',
+        quantity:
+          item.outstandingQuantity > 0 ? String(item.outstandingQuantity) : '',
+        comment: lineDrafts[item.id]?.comment ?? '',
       };
     }
     setLineDrafts(next);
-    showToast({
-      message: 'All remaining quantities populated.',
-      tone: 'info',
-    });
+    showToast({ message: 'All remaining quantities populated.', tone: 'info' });
   };
 
-  const handleRecordReceipt = async (receiptType: 'PARTIAL' | 'COMPLETE') => {
-    if (!purchaseOrder) return;
+  const handleRecordReceipt = async () => {
+    if (!requisition?.lineItems) return;
 
-    const entries: ReceiptLineEntry[] = purchaseOrder.lineItems
+    const items = requisition.lineItems
       .map((item) => {
         const draft = lineDrafts[item.id];
-        const qty =
-          receiptType === 'COMPLETE' && metrics.totalReceivingNow === 0
-            ? item.remainingQty
-            : draft?.receiveNowQty ?? 0;
+        const qtyStr = (draft?.quantity ?? '').trim();
+        if (!qtyStr || Number(qtyStr) <= 0) return null;
         return {
           lineItemId: item.id,
-          sku: item.sku,
-          receiveNowQty: qty,
-          condition: draft?.condition ?? 'GOOD',
+          quantity: qtyStr,
+          ...(draft?.comment.trim() ? { comment: draft.comment.trim() } : {}),
         };
       })
-      .filter((entry) => entry.receiveNowQty > 0);
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
-    if (entries.length === 0) {
+    if (items.length === 0) {
       showToast({
-        message: 'Enter at least one received quantity before submitting.',
+        message: 'Enter a quantity for at least one line item.',
         tone: 'warning',
       });
       return;
     }
 
-    setSubmittingType(receiptType);
+    setSubmitting(true);
     try {
-      const response = await receivingService.recordReceipt({
-        purchaseOrderId: purchaseOrder.id,
-        receiptType,
-        entries,
-        notes: notes.trim() || undefined,
+      await requisitionsService.receive(requisition.id, {
+        items,
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
       });
-      setPurchaseOrder(response.data.purchaseOrder);
-      initDraftsFromPo(response.data.purchaseOrder);
       showToast({
-        message:
-          receiptType === 'COMPLETE'
-            ? `Goods receiving completed for ${purchaseOrder.poNumber}.`
-            : `Partial receipt recorded for ${purchaseOrder.poNumber}.`,
+        message: `Receipt recorded for ${requisition.requisitionNumber}.`,
         tone: 'success',
       });
+      await loadReceivingData();
     } catch (err) {
       showToast({ message: getErrorMessage(err), tone: 'error' });
     } finally {
-      setSubmittingType(null);
+      setSubmitting(false);
     }
   };
 
-  const handleExportLog = async () => {
-    setExporting(true);
-    try {
-      const blob = await receivingService.exportLog(purchaseOrder?.id);
-      triggerFileDownload(
-        blob,
-        `receiving-log-${purchaseOrder?.poNumber ?? 'all'}-${new Date().toISOString().slice(0, 10)}.csv`
-      );
-      showToast({ message: 'Receiving log CSV downloaded.', tone: 'success' });
-    } catch (err) {
-      showToast({ message: getErrorMessage(err), tone: 'error' });
-    } finally {
-      setExporting(false);
-    }
-  };
+  const lineItems = requisition?.lineItems ?? [];
 
   return (
     <div className="flex flex-col w-full gap-space-lg">
@@ -257,22 +221,23 @@ function ReceivingPageContent() {
           <h1 className="text-headline-lg text-on-surface">Goods Receiving</h1>
         </div>
         <div className="flex flex-wrap items-center gap-space-sm">
-          {poList.length > 0 && (
+          {orderedList.length > 0 && (
             <div className="relative">
               <select
-                aria-label="Select Purchase Order"
-                value={purchaseOrder?.id ?? ''}
+                aria-label="Select Ordered Requisition"
+                value={requisition?.id ?? ''}
                 onChange={(e) => {
                   const nextId = e.target.value;
                   if (nextId) {
-                    router.replace(`/receiving?po=${encodeURIComponent(nextId)}`);
+                    router.replace(`/receiving?id=${encodeURIComponent(nextId)}`);
                   }
                 }}
                 className="h-10 pl-3 pr-9 rounded-xl bg-surface-container-lowest text-on-surface text-label-lg shadow-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
-                {poList.map((po) => (
-                  <option key={po.id} value={po.id}>
-                    {po.poNumber} — {po.vendorName}
+                {orderedList.map((req) => (
+                  <option key={req.id} value={req.id}>
+                    {req.purchaseOrderNumber || req.requisitionNumber} —{' '}
+                    {req.vendorName}
                   </option>
                 ))}
               </select>
@@ -284,11 +249,10 @@ function ReceivingPageContent() {
           )}
           <Button
             variant="surface"
-            icon="download"
-            disabled={exporting}
-            onClick={() => void handleExportLog()}
+            icon="refresh"
+            onClick={() => void loadReceivingData()}
           >
-            {exporting ? 'Exporting...' : 'Export Receiving Log'}
+            Refresh
           </Button>
         </div>
       </div>
@@ -299,21 +263,17 @@ function ReceivingPageContent() {
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to load Purchase Order for Receiving"
+          title="Unable to load Ordered Requisition"
           message={error}
-          endpoint={
-            requestedPoId
-              ? `GET /receiving/purchase-orders/${requestedPoId}`
-              : 'GET /receiving/purchase-orders/active'
-          }
+          endpoint="GET /requisitions?status=ORDERED"
           onRetry={() => void loadReceivingData()}
         />
-      ) : !purchaseOrder ? (
+      ) : !requisition ? (
         <div className="bg-surface-container-lowest rounded-xl shadow-sm">
           <EmptyState
             icon="inventory_2"
-            title="No purchase orders awaiting delivery"
-            description="Approved requisitions converted into purchase orders will appear here for partial or full goods receiving."
+            title="No ordered requisitions awaiting delivery"
+            description="Requisitions marked as ORDERED will appear here for partial or full goods receiving."
             action={
               <Link
                 href="/requisitions"
@@ -326,25 +286,28 @@ function ReceivingPageContent() {
         </div>
       ) : (
         <>
-          {/* Top Summary Bar: Active Purchase Order */}
-          <div className="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg relative overflow-hidden">
+          {/* Top Summary Bar */}
+          <div className="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
             <div className="flex flex-col gap-space-sm">
               <div className="flex flex-wrap items-center gap-space-sm">
-                <PurchaseOrderStatusBadge status={purchaseOrder.status} />
+                <span className="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-medium">
+                  {requisition.status}
+                </span>
                 <span className="text-label-md text-on-surface-variant">
-                  Active Purchase Order
+                  {requisition.purchaseOrderNumber
+                    ? `PO: ${requisition.purchaseOrderNumber}`
+                    : 'Ordered Requisition'}
                 </span>
               </div>
               <div className="flex flex-wrap items-baseline gap-x-space-md gap-y-space-xs">
                 <span className="text-headline-md text-on-surface">
-                  {purchaseOrder.poNumber}
+                  {requisition.title}
                 </span>
-                <span className="text-body-md text-on-surface-variant">—</span>
                 <Link
-                  href={`/requisitions/${encodeURIComponent(purchaseOrder.requisitionId)}`}
+                  href={`/requisitions/${encodeURIComponent(requisition.id)}`}
                   className="text-title-md text-primary hover:underline"
                 >
-                  {purchaseOrder.requisitionNumber}
+                  {requisition.requisitionNumber}
                 </Link>
               </div>
               <div className="flex flex-wrap items-center gap-x-space-xl gap-y-space-xs pt-space-xs">
@@ -357,22 +320,24 @@ function ReceivingPageContent() {
                     Vendor:
                   </span>
                   <span className="text-title-md text-on-surface">
-                    {purchaseOrder.vendorName}
+                    {requisition.vendorName}
                   </span>
                 </div>
-                <div className="flex items-center gap-space-xs">
-                  <Icon name="schedule" className="text-base text-tertiary" />
-                  <span className="text-body-sm text-on-surface-variant">
-                    Expected:
-                  </span>
-                  <span className="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed text-label-md">
-                    {purchaseOrder.expectedDeliveryLabel}
-                  </span>
-                </div>
+                {requisition.expectedDeliveryDate && (
+                  <div className="flex items-center gap-space-xs">
+                    <Icon name="schedule" className="text-base text-tertiary" />
+                    <span className="text-body-sm text-on-surface-variant">
+                      Expected:
+                    </span>
+                    <span className="inline-flex items-center px-space-sm py-0.5 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed text-label-md">
+                      {formatDisplayDate(requisition.expectedDeliveryDate)}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Live Receiving Progress Gauge */}
+            {/* Progress Gauge */}
             <div className="flex items-center gap-space-md bg-surface-container-low rounded-xl px-space-lg py-space-md shrink-0">
               <div className="relative w-14 h-14 flex items-center justify-center">
                 <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
@@ -404,34 +369,34 @@ function ReceivingPageContent() {
               </div>
               <div className="flex flex-col">
                 <span className="text-label-sm uppercase text-on-surface-variant">
-                  PO Fulfillment
+                  Fulfillment
                 </span>
                 <span className="text-title-md text-on-surface tabular-nums">
                   {metrics.totalFulfilled} of {metrics.totalOrdered} units
                 </span>
                 <span className="text-body-sm text-on-surface-variant">
-                  {purchaseOrder.lineItems.length} line items
+                  {lineItems.length} line items
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Line Item Receiving Table Card */}
+          {/* Line Items Table */}
           <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
-            <div className="px-space-lg py-space-md flex flex-wrap items-center justify-between gap-space-md bg-surface-container-lowest">
+            <div className="px-space-lg py-space-md flex flex-wrap items-center justify-between gap-space-md">
               <div className="flex items-center gap-space-sm">
                 <h2 className="text-title-lg text-on-surface">
                   Line Item Receiving
                 </h2>
                 <span className="px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant text-label-sm tabular-nums">
-                  {purchaseOrder.lineItems.length} Items
+                  {lineItems.length} Items
                 </span>
               </div>
               <Button
                 variant="secondary"
                 size="sm"
                 icon="done_all"
-                disabled={purchaseOrder.status === 'COMPLETED'}
+                disabled={requisition.status === 'RECEIVED'}
                 onClick={handlePopulateAllRemaining}
               >
                 Receive All Remaining
@@ -442,33 +407,27 @@ function ReceivingPageContent() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low text-on-surface-variant text-label-sm uppercase">
-                    <th className="px-space-lg py-space-md">Item / SKU</th>
+                    <th className="px-space-lg py-space-md">Item</th>
                     <th className="px-space-md py-space-md text-right">
-                      Ordered Qty
+                      Ordered
                     </th>
                     <th className="px-space-md py-space-md text-right">
-                      Previously Received
+                      Received
                     </th>
                     <th className="px-space-md py-space-md text-right">
-                      Remaining Qty
+                      Outstanding
                     </th>
                     <th className="px-space-md py-space-md w-36">Receive Now</th>
-                    <th className="px-space-md py-space-md w-40">
-                      Condition / Status
-                    </th>
-                    <th className="px-space-lg py-space-md text-right">
-                      Quick Action
-                    </th>
+                    <th className="px-space-md py-space-md">Line Note</th>
+                    <th className="px-space-lg py-space-md text-right">Quick</th>
                   </tr>
                 </thead>
                 <tbody className="text-body-md text-on-surface">
-                  {purchaseOrder.lineItems.map((item, idx) => {
+                  {lineItems.map((item, idx) => {
                     const draft = lineDrafts[item.id] ?? {
-                      receiveNowQty: 0,
-                      condition: 'GOOD' as ItemCondition,
+                      quantity: '',
+                      comment: '',
                     };
-                    const isDamaged = draft.condition === 'DAMAGED';
-
                     return (
                       <tr
                         key={item.id}
@@ -482,97 +441,61 @@ function ReceivingPageContent() {
                               {item.itemName}
                             </span>
                             <span className="text-label-md text-on-surface-variant">
-                              SKU: {item.sku}
+                              Line #{item.lineNumber} • {item.unit}
                             </span>
                           </div>
                         </td>
                         <td className="px-space-md py-space-md text-right tabular-nums">
-                          {item.orderedQty}
+                          {item.quantity}
                         </td>
-                        <td className="px-space-md py-space-md text-right">
-                          <span
-                            className={`inline-flex items-center px-space-sm py-0.5 rounded-lg text-label-md tabular-nums ${
-                              item.previouslyReceivedQty > 0
-                                ? 'bg-secondary-container text-on-secondary-container'
-                                : 'bg-surface-container text-on-surface-variant'
-                            }`}
-                          >
-                            {item.previouslyReceivedQty} of {item.orderedQty}
-                          </span>
+                        <td className="px-space-md py-space-md text-right tabular-nums">
+                          {item.receivedQuantity}
                         </td>
-                        <td className="px-space-md py-space-md text-right text-title-md text-on-surface tabular-nums">
-                          {item.remainingQty}
+                        <td className="px-space-md py-space-md text-right text-title-md tabular-nums">
+                          {item.outstandingQuantity}
                         </td>
                         <td className="px-space-md py-space-md">
                           <input
                             type="number"
+                            step="any"
                             min={0}
-                            max={item.remainingQty}
-                            disabled={item.remainingQty === 0}
-                            value={draft.receiveNowQty}
+                            max={item.outstandingQuantity}
+                            disabled={item.outstandingQuantity <= 0}
+                            value={draft.quantity}
                             onChange={(e) =>
-                              setLineQty(
-                                item.id,
-                                Number(e.target.value),
-                                item.remainingQty
-                              )
+                              setLineQty(item.id, e.target.value)
                             }
-                            aria-label={`Receive now quantity for ${item.itemName}`}
-                            className="w-24 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface text-body-md tabular-nums focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 transition-all disabled:opacity-40"
+                            placeholder="0"
+                            aria-label={`Receive quantity for ${item.itemName}`}
+                            className="w-24 h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface text-body-md tabular-nums focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 disabled:opacity-40"
                           />
                         </td>
                         <td className="px-space-md py-space-md">
-                          <select
-                            aria-label={`Condition for ${item.itemName}`}
-                            disabled={item.remainingQty === 0}
-                            value={draft.condition}
+                          <input
+                            type="text"
+                            disabled={item.outstandingQuantity <= 0}
+                            value={draft.comment}
                             onChange={(e) =>
-                              setLineCondition(
-                                item.id,
-                                e.target.value as ItemCondition
-                              )
+                              setLineComment(item.id, e.target.value)
                             }
-                            className={`w-32 h-9 px-space-sm rounded-lg text-label-lg focus:outline-none transition-all cursor-pointer disabled:opacity-40 ${
-                              isDamaged
-                                ? 'bg-error-container text-on-error-container'
-                                : 'bg-surface-container-low text-on-surface'
-                            }`}
-                          >
-                            <option value="GOOD">Good</option>
-                            <option value="DAMAGED">Damaged</option>
-                          </select>
+                            placeholder="Optional note..."
+                            className="w-full min-w-[160px] h-9 px-space-sm rounded-lg bg-surface-container-low text-on-surface text-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 disabled:opacity-40"
+                          />
                         </td>
                         <td className="px-space-lg py-space-md text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-space-xs">
-                            <button
-                              type="button"
-                              disabled={item.remainingQty === 0}
-                              onClick={() =>
-                                setLineQty(
-                                  item.id,
-                                  item.remainingQty,
-                                  item.remainingQty
-                                )
-                              }
-                              className="px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed text-label-md hover:bg-primary hover:text-on-primary transition-colors cursor-pointer disabled:opacity-40"
-                            >
-                              Receive All
-                            </button>
-                            <button
-                              type="button"
-                              disabled={item.remainingQty === 0}
-                              onClick={() =>
-                                setLineQty(
-                                  item.id,
-                                  Math.max(1, Math.floor(item.remainingQty / 2)),
-                                  item.remainingQty
-                                )
-                              }
-                              className="px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant text-label-md hover:bg-surface-container-high transition-colors cursor-pointer disabled:opacity-40"
-                            >
-                              Partial
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            disabled={item.outstandingQuantity <= 0}
+                            onClick={() =>
+                              setLineQty(
+                                item.id,
+                                String(item.outstandingQuantity)
+                              )
+                            }
+                            className="px-space-sm py-space-xs rounded-lg bg-primary-fixed text-on-primary-fixed text-label-md hover:bg-primary hover:text-on-primary transition-colors cursor-pointer disabled:opacity-40"
+                          >
+                            All
+                          </button>
                         </td>
                       </tr>
                     );
@@ -586,14 +509,14 @@ function ReceivingPageContent() {
                 htmlFor="receiving-notes"
                 className="block text-label-md text-on-surface mb-space-xs"
               >
-                Delivery / Inspection Notes (Optional)
+                Delivery / Inspection Comment (Optional)
               </label>
               <TextareaInput
                 id="receiving-notes"
                 rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Record packing slip number, carrier tracking, or damaged-item details..."
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Record packing slip number, carrier tracking, or inspection notes..."
               />
             </div>
           </div>
@@ -602,92 +525,24 @@ function ReceivingPageContent() {
           <div className="bg-surface-container-lowest rounded-xl shadow-sm p-space-md px-space-lg flex flex-wrap items-center justify-between gap-space-md">
             <div className="flex items-center gap-space-sm">
               <Icon name="inventory" className="text-primary text-xl" />
-              {metrics.totalReceivingNow > 0 ? (
-                <span className="text-body-md text-on-surface-variant tabular-nums">
-                  Receiving{' '}
-                  <strong className="text-on-surface">
-                    {metrics.totalReceivingNow} units
-                  </strong>{' '}
-                  across{' '}
-                  <strong className="text-on-surface">
-                    {metrics.activeLines} line{' '}
-                    {metrics.activeLines === 1 ? 'item' : 'items'}
-                  </strong>
-                </span>
-              ) : (
-                <span className="text-body-md text-on-surface-variant">
-                  Enter quantities above to record receipt for{' '}
-                  <strong className="text-on-surface">
-                    {purchaseOrder.poNumber}
-                  </strong>
-                </span>
-              )}
+              <span className="text-body-md text-on-surface-variant tabular-nums">
+                {metrics.totalReceivingNow > 0
+                  ? `Recording ${metrics.totalReceivingNow} units across ${metrics.activeLines} line item(s)`
+                  : `Enter received quantities above for ${requisition.requisitionNumber}`}
+              </span>
             </div>
-            <div className="flex flex-wrap items-center gap-space-sm">
-              <Button
-                variant="subtle"
-                disabled={
-                  submittingType !== null ||
-                  purchaseOrder.status === 'COMPLETED' ||
-                  metrics.totalReceivingNow === 0
-                }
-                onClick={() => void handleRecordReceipt('PARTIAL')}
-              >
-                {submittingType === 'PARTIAL'
-                  ? 'Recording...'
-                  : 'Record Partial Receipt'}
-              </Button>
-              <Button
-                variant="primary-container"
-                disabled={
-                  submittingType !== null ||
-                  purchaseOrder.status === 'COMPLETED'
-                }
-                onClick={() => void handleRecordReceipt('COMPLETE')}
-              >
-                {submittingType === 'COMPLETE'
-                  ? 'Completing...'
-                  : 'Complete Receiving'}
-              </Button>
-            </div>
+            <Button
+              variant="primary-container"
+              disabled={
+                submitting ||
+                requisition.status === 'RECEIVED' ||
+                metrics.totalReceivingNow <= 0
+              }
+              onClick={() => void handleRecordReceipt()}
+            >
+              {submitting ? 'Recording...' : 'Record Receipt'}
+            </Button>
           </div>
-
-          {/* Receipt History Log (if provided by backend) */}
-          {purchaseOrder.receiptHistory &&
-            purchaseOrder.receiptHistory.length > 0 && (
-              <section className="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
-                <h2 className="text-title-lg text-on-surface">
-                  Previous Receipts
-                </h2>
-                <div className="divide-y divide-surface-container">
-                  {purchaseOrder.receiptHistory.map((rec) => (
-                    <div
-                      key={rec.id}
-                      className="py-space-sm flex flex-wrap items-center justify-between gap-space-md"
-                    >
-                      <div>
-                        <p className="text-title-md text-on-surface">
-                          {rec.receiptType === 'COMPLETE'
-                            ? 'Complete Receipt'
-                            : 'Partial Receipt'}{' '}
-                          — {rec.totalUnitsReceived} units received
-                          {rec.damagedUnitsCount > 0
-                            ? ` (${rec.damagedUnitsCount} damaged)`
-                            : ''}
-                        </p>
-                        <p className="text-body-sm text-on-surface-variant">
-                          Recorded by {rec.recordedByName}
-                          {rec.notes ? ` • ${rec.notes}` : ''}
-                        </p>
-                      </div>
-                      <span className="text-label-sm text-outline">
-                        {formatDateTime(rec.recordedAt)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
         </>
       )}
     </div>

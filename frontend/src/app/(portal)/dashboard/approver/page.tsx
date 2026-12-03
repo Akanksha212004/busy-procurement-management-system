@@ -1,61 +1,36 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Bar,
-  BarChart,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-} from 'recharts';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RouteGuard } from '@/src/components/layout';
 import { useAuth } from '@/src/context/AuthContext';
 import {
-  approvalPolicySchema,
-  type ApprovalPolicyFormValues,
-} from '@/src/schemas';
-import { getErrorMessage, requisitionsService } from '@/src/services/api';
-import type {
-  ApprovalPolicy,
-  ApprovalStatistics,
-  ApproverDashboardSummary,
-  Requisition,
-} from '@/src/types';
+  dashboardService,
+  getErrorMessage,
+  requisitionsService,
+} from '@/src/services/api';
+import type { ApproverDashboard, Requisition } from '@/src/types';
 import {
   ActionReasonModal,
   Button,
   EmptyState,
   ErrorState,
-  FormField,
-  Icon,
   KpiCard,
   LoadingKpiGridSkeleton,
   LoadingTableSkeleton,
-  Modal,
   PriorityBadge,
-  TextInput,
   useToast,
 } from '@/src/components/ui';
 import { formatCurrency, formatInteger } from '@/src/lib/format';
 import { formatDisplayDate } from '@/src/lib/dates';
-
-type QueueFilter = 'all' | 'urgent' | 'high';
 
 function ApproverDashboardContent() {
   const router = useRouter();
   const { user, canApproveAmount } = useAuth();
   const { showToast } = useToast();
 
-  const [queueFilter, setQueueFilter] = useState<QueueFilter>('all');
-  const [summary, setSummary] = useState<ApproverDashboardSummary | null>(null);
-  const [queue, setQueue] = useState<Requisition[]>([]);
-  const [stats, setStats] = useState<ApprovalStatistics | null>(null);
-  const [policy, setPolicy] = useState<ApprovalPolicy | null>(null);
-
+  const [data, setData] = useState<ApproverDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,82 +39,26 @@ function ApproverDashboardContent() {
   const [rowBusyId, setRowBusyId] = useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = useState<Requisition | null>(null);
 
-  const [policyModalOpen, setPolicyModalOpen] = useState(false);
-  const [policyError, setPolicyError] = useState<string | null>(null);
-
-  const policyForm = useForm<ApprovalPolicyFormValues>({
-    resolver: zodResolver(approvalPolicySchema),
-    defaultValues: {
-      tierName: '',
-      autoApproveThreshold: 0,
-      standardApproverLimit: 10000,
-      executiveEscalationThreshold: 25000,
-      slaTargetHours: 8,
-    },
-  });
-
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [summaryRes, queueRes, statsRes] = await Promise.all([
-        requisitionsService.getApproverSummary(),
-        requisitionsService.getApproverQueue(queueFilter),
-        requisitionsService.getApprovalStatistics(),
-      ]);
-      setSummary(summaryRes.data);
-      setQueue(queueRes.data);
-      setStats(statsRes.data);
+      const res = await dashboardService.approver();
+      setData(res.data);
       setSelectedIds([]);
     } catch (err) {
-      setSummary(null);
-      setQueue([]);
-      setStats(null);
+      setData(null);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [queueFilter]);
+  }, []);
 
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const openPolicyModal = async () => {
-    setPolicyError(null);
-    setPolicyModalOpen(true);
-    try {
-      const res = await requisitionsService.getApprovalPolicy();
-      setPolicy(res.data);
-      policyForm.reset({
-        tierName: res.data.tierName,
-        autoApproveThreshold: res.data.autoApproveThreshold,
-        standardApproverLimit: res.data.standardApproverLimit,
-        executiveEscalationThreshold: res.data.executiveEscalationThreshold,
-        slaTargetHours: res.data.slaTargetHours,
-      });
-    } catch (err) {
-      setPolicyError(getErrorMessage(err));
-    }
-  };
-
-  const onSavePolicy = policyForm.handleSubmit(async (values) => {
-    setPolicyError(null);
-    try {
-      const res = await requisitionsService.updateApprovalPolicy(values);
-      setPolicy(res.data);
-      setPolicyModalOpen(false);
-      showToast({
-        message: 'Approval policy settings updated.',
-        tone: 'success',
-      });
-      await loadDashboard();
-    } catch (err) {
-      setPolicyError(getErrorMessage(err));
-    }
-  });
-
-  const effectiveLimit = summary?.approvalLimit ?? user?.approvalLimit;
+  const effectiveLimit = data?.approvalLimit ?? user?.approvalLimit;
 
   const isWithinLimit = useCallback(
     (amount: number) => {
@@ -150,6 +69,8 @@ function ApproverDashboardContent() {
     },
     [effectiveLimit, canApproveAmount]
   );
+
+  const queue = useMemo(() => data?.queue.oldestAssigned ?? [], [data]);
 
   const eligibleQueue = useMemo(
     () => queue.filter((req) => isWithinLimit(req.totalAmount)),
@@ -182,7 +103,7 @@ function ApproverDashboardContent() {
     try {
       await requisitionsService.approve(req.id);
       showToast({
-        message: `${req.requisitionNumber} approved and routed to PO.`,
+        message: `${req.requisitionNumber} approved.`,
         tone: 'success',
       });
       await loadDashboard();
@@ -197,11 +118,9 @@ function ApproverDashboardContent() {
     if (selectedIds.length === 0) return;
     setBulkBusy(true);
     try {
-      const res = await requisitionsService.batchApprove({
-        requisitionIds: selectedIds,
-      });
+      const res = await requisitionsService.bulkApprove(selectedIds);
       showToast({
-        message: `Approved ${res.data.approvedIds.length} requisition(s).`,
+        message: `Approved ${res.data.succeeded} requisition(s).`,
         tone: 'success',
       });
       setSelectedIds([]);
@@ -219,7 +138,7 @@ function ApproverDashboardContent() {
     try {
       await requisitionsService.reject(rejectTarget.id, reason);
       showToast({
-        message: `${rejectTarget.requisitionNumber} rejected and returned to requester.`,
+        message: `${rejectTarget.requisitionNumber} rejected.`,
         tone: 'info',
       });
       setRejectTarget(null);
@@ -240,12 +159,7 @@ function ApproverDashboardContent() {
             <span className="text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-full">
               Approver Workspace
             </span>
-            {summary?.fiscalPeriod && (
-              <span className="text-body-sm text-on-surface-variant">
-                {summary.fiscalPeriod}
-              </span>
-            )}
-            {effectiveLimit !== undefined && (
+            {effectiveLimit != null && (
               <span className="text-label-sm text-on-surface-variant tabular-nums">
                 • Your Limit: {formatCurrency(effectiveLimit)}
               </span>
@@ -255,15 +169,13 @@ function ApproverDashboardContent() {
             Approver Dashboard
           </h1>
         </div>
-        <div className="flex items-center gap-space-sm">
-          <Button
-            variant="surface"
-            icon="tune"
-            onClick={() => void openPolicyModal()}
-          >
-            Approval Policy Settings
-          </Button>
-        </div>
+        <Button
+          variant="surface"
+          icon="refresh"
+          onClick={() => void loadDashboard()}
+        >
+          Refresh
+        </Button>
       </div>
 
       {loading ? (
@@ -277,10 +189,10 @@ function ApproverDashboardContent() {
         <ErrorState
           title="Unable to load Approver Dashboard"
           message={error}
-          endpoint="GET /dashboard/approver/summary"
+          endpoint="GET /dashboard/approver"
           onRetry={() => void loadDashboard()}
         />
-      ) : !summary ? (
+      ) : !data ? (
         <div className="bg-surface-container-lowest rounded-xl shadow-sm">
           <EmptyState
             icon="fact_check"
@@ -293,48 +205,37 @@ function ApproverDashboardContent() {
           {/* 4 KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter">
             <KpiCard
-              label="Pending My Approval"
-              value={formatInteger(summary.pendingMyApprovalCount)}
+              label="Assigned To Me"
+              value={formatInteger(data.queue.assignedToMe.count)}
               icon="pending_actions"
               iconTone="primary"
-              badge={
-                <span className="text-label-md text-primary bg-primary-fixed/60 px-space-sm py-space-xs rounded-full tabular-nums">
-                  {formatCurrency(summary.pendingTotalValue)} total
-                </span>
-              }
+              subtext={formatCurrency(data.queue.assignedToMe.amount)}
             />
             <KpiCard
-              label="Approved This Week"
-              value={formatInteger(summary.approvedThisWeekCount)}
+              label="Approved (30 Days)"
+              value={formatInteger(data.decisions.last30Days.approved)}
               icon="check_circle"
               iconFilled
               iconTone="secondary"
-              badge={
-                <span className="text-label-md text-on-secondary-container flex items-center gap-space-xs">
-                  <Icon name="trending_up" className="text-base" />
-                  {summary.approvedDelta}
-                </span>
-              }
+              subtext={`${formatInteger(data.decisions.allTime.approved)} all-time`}
             />
             <KpiCard
-              label="Avg. Approval Time"
-              value={summary.avgApprovalHours}
-              icon="schedule"
+              label="Awaiting Order"
+              value={formatInteger(data.pipeline.awaitingOrder.count)}
+              icon="shopping_cart"
               iconTone="neutral"
-              subtext={`SLA target: ${summary.slaTargetHours}`}
+              subtext={formatCurrency(data.pipeline.awaitingOrder.amount)}
             />
             <KpiCard
-              label="Overdue / Urgent"
-              value={formatInteger(summary.overdueUrgentCount)}
+              label="Overdue Commitments"
+              value={formatInteger(data.commitments.overdue.requisitions)}
               valueClassName="text-error"
               icon="priority_high"
               iconFilled
               iconTone="error"
-              badge={
-                <span className="text-label-md text-on-error-container bg-error-container px-space-sm py-space-xs rounded-full">
-                  Action required
-                </span>
-              }
+              subtext={formatCurrency(
+                data.commitments.overdue.outstandingValue
+              )}
             />
           </div>
 
@@ -366,56 +267,31 @@ function ApproverDashboardContent() {
             </div>
           )}
 
-          {/* Main Grid: Queue Table (8 cols) + Approval Statistics (4 cols) */}
+          {/* Main Grid: Queue Table (8 cols) + Recent Decisions (4 cols) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter items-start">
             <section className="xl:col-span-8 bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
-              <div className="p-space-lg bg-surface-container-lowest flex flex-wrap items-center justify-between gap-space-md">
+              <div className="p-space-lg flex flex-wrap items-center justify-between gap-space-md">
                 <div className="flex items-center gap-space-sm">
                   <h2 className="text-headline-sm text-on-surface">
-                    Pending Approval Queue
+                    Oldest Assigned Queue
                   </h2>
                   <span className="text-label-md bg-surface-container text-on-surface-variant px-space-sm py-space-xs rounded-full tabular-nums">
                     {queue.length} shown
                   </span>
                 </div>
-                <div
-                  className="flex items-center gap-space-xs bg-surface-container-low p-space-xs rounded-xl"
-                  role="tablist"
-                  aria-label="Filter approval queue"
+                <Link
+                  href="/requisitions?status=SUBMITTED"
+                  className="text-label-md text-primary hover:underline"
                 >
-                  {(
-                    [
-                      { value: 'all', label: 'All' },
-                      { value: 'urgent', label: 'Urgent' },
-                      { value: 'high', label: 'High Value' },
-                    ] as const
-                  ).map((tab) => {
-                    const active = queueFilter === tab.value;
-                    return (
-                      <button
-                        key={tab.value}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setQueueFilter(tab.value)}
-                        className={`px-space-sm py-space-xs rounded-lg text-label-md transition-all cursor-pointer whitespace-nowrap ${
-                          active
-                            ? 'bg-surface-container-lowest text-on-surface shadow-sm'
-                            : 'text-on-surface-variant hover:text-on-surface'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                  View all submitted
+                </Link>
               </div>
 
               {queue.length === 0 ? (
                 <EmptyState
                   icon="task_alt"
                   title="Approval queue is clear"
-                  description="There are no pending requisitions matching this priority filter."
+                  description="There are no pending requisitions assigned to you."
                 />
               ) : (
                 <div className="overflow-x-auto">
@@ -442,10 +318,7 @@ function ApproverDashboardContent() {
                           Title
                         </th>
                         <th className="py-space-sm px-space-md text-label-sm uppercase text-on-surface-variant whitespace-nowrap">
-                          Requester &amp; Dept
-                        </th>
-                        <th className="py-space-sm px-space-md text-label-sm uppercase text-on-surface-variant whitespace-nowrap">
-                          Vendor
+                          Requester
                         </th>
                         <th className="py-space-sm px-space-md text-label-sm uppercase text-on-surface-variant text-right whitespace-nowrap">
                           Amount
@@ -490,22 +363,14 @@ function ApproverDashboardContent() {
                               <div className="text-title-md text-on-surface truncate max-w-[210px]">
                                 {req.title}
                               </div>
-                              {req.subtitle && (
-                                <div className="text-body-sm text-on-surface-variant truncate max-w-[210px]">
-                                  {req.subtitle}
-                                </div>
-                              )}
                             </td>
                             <td className="py-space-md px-space-md whitespace-nowrap">
                               <div className="text-body-md text-on-surface">
-                                {req.requesterName}
+                                {req.requester.name}
                               </div>
                               <div className="text-body-sm text-on-surface-variant">
-                                {req.department}
+                                {req.department || '—'}
                               </div>
-                            </td>
-                            <td className="py-space-md px-space-md text-body-md text-on-surface whitespace-nowrap">
-                              {req.vendorName}
                             </td>
                             <td className="py-space-md px-space-md text-right whitespace-nowrap">
                               <div className="text-title-md text-on-surface tabular-nums">
@@ -519,7 +384,7 @@ function ApproverDashboardContent() {
                             </td>
                             <td className="py-space-md px-space-md text-body-sm text-on-surface-variant whitespace-nowrap">
                               {formatDisplayDate(
-                                req.submittedDate ?? req.createdAt
+                                req.submittedAt ?? req.createdAt
                               )}
                             </td>
                             <td className="py-space-md px-space-md text-right whitespace-nowrap">
@@ -527,13 +392,8 @@ function ApproverDashboardContent() {
                                 <button
                                   type="button"
                                   disabled={busy || !withinLimit}
-                                  title={
-                                    withinLimit
-                                      ? 'Approve Requisition'
-                                      : 'Exceeds your approval limit'
-                                  }
                                   onClick={() => void handleApprove(req)}
-                                  className="px-space-sm py-space-xs rounded-lg bg-primary text-on-primary text-label-md hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                  className="px-space-sm py-space-xs rounded-lg bg-primary text-on-primary text-label-md hover:bg-primary-container transition-colors cursor-pointer disabled:opacity-40"
                                 >
                                   Approve
                                 </button>
@@ -552,7 +412,7 @@ function ApproverDashboardContent() {
                                       `/requisitions/${encodeURIComponent(req.id)}`
                                     )
                                   }
-                                  className="px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant text-label-md hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer"
+                                  className="px-space-sm py-space-xs rounded-lg bg-surface-container text-on-surface-variant text-label-md hover:bg-surface-container-high cursor-pointer"
                                 >
                                   Review
                                 </button>
@@ -567,134 +427,56 @@ function ApproverDashboardContent() {
               )}
             </section>
 
-            {/* Right 4 cols: Approval Statistics Card with Recharts */}
-            <aside className="xl:col-span-4 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
-              {stats ? (
-                <>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-headline-sm text-on-surface">
-                        Approval Statistics
-                      </h2>
-                      <p className="text-body-sm text-on-surface-variant">
-                        Monthly volume &amp; budget utilization
-                      </p>
-                    </div>
-                    <span className="text-label-sm uppercase text-primary bg-primary-fixed px-space-sm py-space-xs rounded-full whitespace-nowrap">
-                      {stats.periodLabel}
-                    </span>
-                  </div>
-
-                  {/* Monthly Approval Volume Bar Chart (Recharts) */}
-                  <div className="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-label-md text-on-surface-variant">
-                        Monthly Approval Volume
-                      </span>
-                      <span className="text-title-lg text-on-surface tabular-nums">
-                        {formatInteger(stats.monthlyPoVolume)} POs
-                      </span>
-                    </div>
-                    <div className="w-full h-32">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                          data={stats.monthlySeries}
-                          margin={{ top: 8, right: 4, left: 4, bottom: 0 }}
-                        >
-                          <XAxis
-                            dataKey="month"
-                            axisLine={false}
-                            tickLine={false}
-                            tick={{ fill: '#434655', fontSize: 11 }}
-                          />
-                          <Tooltip
-                            cursor={{ fill: 'rgba(0, 74, 198, 0.06)' }}
-                            contentStyle={{
-                              backgroundColor: '#ffffff',
-                              border: '1px solid #e0e3e5',
-                              borderRadius: '0.5rem',
-                              fontSize: '12px',
-                            }}
-                          />
-                          <Bar dataKey="volume" radius={[4, 4, 0, 0]}>
-                            {stats.monthlySeries.map((entry, idx) => (
-                              <Cell
-                                key={entry.month}
-                                fill="#004ac6"
-                                fillOpacity={
-                                  entry.isCurrent
-                                    ? 1
-                                    : Math.min(0.85, 0.3 + idx * 0.12)
-                                }
-                              />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  {/* Budget Utilization Progress */}
-                  <div className="flex flex-col gap-space-md">
-                    <div className="flex items-center justify-between">
-                      <span className="text-label-lg text-on-surface">
-                        Budget Utilization
-                      </span>
-                      <span className="text-title-md text-primary tabular-nums">
-                        {stats.budgetUtilizationPct.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="w-full h-3 bg-surface-container rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary rounded-full transition-all duration-500"
-                        style={{
-                          width: `${Math.min(100, Math.max(0, stats.budgetUtilizationPct))}%`,
-                        }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-body-sm text-on-surface-variant tabular-nums">
-                      <span>
-                        {formatCurrency(stats.committedAmount)} committed
-                      </span>
-                      <span>{formatCurrency(stats.budgetCapAmount)} cap</span>
-                    </div>
-                  </div>
-
-                  {/* Top Spend Categories */}
-                  <div className="flex flex-col gap-space-sm pt-space-xs">
-                    <span className="text-label-sm uppercase text-on-surface-variant">
-                      Top Spend Categories
-                    </span>
-                    <div className="flex flex-col gap-space-sm">
-                      {stats.topCategories.map((cat) => (
-                        <div
-                          key={cat.name}
-                          className="flex items-center justify-between bg-surface-container-low px-space-md py-space-sm rounded-xl"
-                        >
-                          <span className="text-body-md text-on-surface">
-                            {cat.name}
+            {/* Right 4 cols: Recent Decisions */}
+            <aside className="xl:col-span-4 bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+              <h2 className="text-headline-sm text-on-surface">
+                Recent Decisions
+              </h2>
+              {data.decisions.recent.length === 0 ? (
+                <p className="text-body-sm text-on-surface-variant">
+                  No recent approval or rejection decisions yet.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-space-sm">
+                  {data.decisions.recent.map((dec) => (
+                    <Link
+                      key={dec.id}
+                      href={`/requisitions/${encodeURIComponent(
+                        dec.requisition.id
+                      )}`}
+                      className="p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors flex items-center justify-between gap-space-sm"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-space-xs">
+                          <span
+                            className={`text-label-sm font-semibold ${
+                              dec.eventType === 'APPROVED'
+                                ? 'text-primary'
+                                : 'text-error'
+                            }`}
+                          >
+                            {dec.eventType}
                           </span>
-                          <span className="text-title-md text-on-surface tabular-nums">
-                            {formatCurrency(cat.amount)}
+                          <span className="text-label-sm text-on-surface-variant">
+                            • {dec.requisition.requisitionNumber}
                           </span>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <EmptyState
-                  icon="bar_chart"
-                  title="Statistics unavailable"
-                  description="No approval statistics returned for the active period."
-                />
+                        <p className="text-title-md text-on-surface truncate">
+                          {dec.requisition.title}
+                        </p>
+                      </div>
+                      <span className="text-title-md text-on-surface tabular-nums shrink-0">
+                        {formatCurrency(dec.requisition.totalAmount)}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
               )}
             </aside>
           </div>
         </>
       )}
 
-      {/* Rejection Reason Modal */}
       <ActionReasonModal
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
@@ -707,140 +489,6 @@ function ApproverDashboardContent() {
         submitting={Boolean(rowBusyId)}
         onConfirm={(reason) => void handleConfirmReject(reason)}
       />
-
-      {/* Approval Policy Settings Modal */}
-      <Modal
-        open={policyModalOpen}
-        onClose={() => setPolicyModalOpen(false)}
-        title="Approval Policy Settings"
-        subtitle={
-          policy
-            ? `Active Tier: ${policy.tierName}`
-            : 'Configure approval thresholds and SLA targets via backend API.'
-        }
-        footer={
-          <>
-            <Button
-              variant="subtle"
-              onClick={() => setPolicyModalOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary-container"
-              disabled={policyForm.formState.isSubmitting}
-              onClick={() => void onSavePolicy()}
-            >
-              {policyForm.formState.isSubmitting
-                ? 'Saving...'
-                : 'Save Policy'}
-            </Button>
-          </>
-        }
-      >
-        <form onSubmit={onSavePolicy} className="flex flex-col gap-space-md">
-          {policyError && (
-            <div
-              role="alert"
-              className="p-space-sm rounded-xl bg-error-container text-on-error-container text-body-sm"
-            >
-              {policyError}
-            </div>
-          )}
-          <FormField
-            label="Approval Tier Name"
-            htmlFor="policy-tier"
-            required
-            error={policyForm.formState.errors.tierName?.message}
-          >
-            <TextInput
-              id="policy-tier"
-              placeholder="e.g., Tier 2 Department Approval"
-              hasError={Boolean(policyForm.formState.errors.tierName)}
-              {...policyForm.register('tierName')}
-            />
-          </FormField>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
-            <FormField
-              label="Auto-Approve Threshold ($)"
-              htmlFor="policy-auto"
-              required
-              error={policyForm.formState.errors.autoApproveThreshold?.message}
-            >
-              <TextInput
-                id="policy-auto"
-                type="number"
-                min={0}
-                hasError={Boolean(
-                  policyForm.formState.errors.autoApproveThreshold
-                )}
-                {...policyForm.register('autoApproveThreshold', {
-                  valueAsNumber: true,
-                })}
-              />
-            </FormField>
-
-            <FormField
-              label="Standard Approver Limit ($)"
-              htmlFor="policy-limit"
-              required
-              error={policyForm.formState.errors.standardApproverLimit?.message}
-            >
-              <TextInput
-                id="policy-limit"
-                type="number"
-                min={1}
-                hasError={Boolean(
-                  policyForm.formState.errors.standardApproverLimit
-                )}
-                {...policyForm.register('standardApproverLimit', {
-                  valueAsNumber: true,
-                })}
-              />
-            </FormField>
-
-            <FormField
-              label="Executive Escalation ($)"
-              htmlFor="policy-exec"
-              required
-              error={
-                policyForm.formState.errors.executiveEscalationThreshold
-                  ?.message
-              }
-            >
-              <TextInput
-                id="policy-exec"
-                type="number"
-                min={1}
-                hasError={Boolean(
-                  policyForm.formState.errors.executiveEscalationThreshold
-                )}
-                {...policyForm.register('executiveEscalationThreshold', {
-                  valueAsNumber: true,
-                })}
-              />
-            </FormField>
-
-            <FormField
-              label="SLA Target (Hours)"
-              htmlFor="policy-sla"
-              required
-              error={policyForm.formState.errors.slaTargetHours?.message}
-            >
-              <TextInput
-                id="policy-sla"
-                type="number"
-                min={1}
-                hasError={Boolean(policyForm.formState.errors.slaTargetHours)}
-                {...policyForm.register('slaTargetHours', {
-                  valueAsNumber: true,
-                })}
-              />
-            </FormField>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }

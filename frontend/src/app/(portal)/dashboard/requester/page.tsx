@@ -13,51 +13,50 @@ import {
   LoadingKpiGridSkeleton,
   LoadingTableSkeleton,
   StatusBadge,
-  useToast,
 } from '@/src/components/ui';
-import { getErrorMessage, requisitionsService } from '@/src/services/api';
-import type { RequesterDashboardSummary, RequisitionStatus } from '@/src/types';
+import { dashboardService, getErrorMessage } from '@/src/services/api';
+import type { RequesterDashboard, RequisitionStatus } from '@/src/types';
 import { formatCurrency, formatInteger } from '@/src/lib/format';
 import { formatDisplayDate } from '@/src/lib/dates';
-import { triggerFileDownload } from '@/src/lib/csv';
 
-type QuickStatusFilter = 'ALL' | 'PENDING_APPROVAL' | 'APPROVED' | 'DRAFT';
+type QuickStatusFilter = 'ALL' | 'SUBMITTED' | 'APPROVED' | 'DRAFT';
 
 const FILTER_TABS: { value: QuickStatusFilter; label: string }[] = [
   { value: 'ALL', label: 'All' },
-  { value: 'PENDING_APPROVAL', label: 'Pending' },
+  { value: 'SUBMITTED', label: 'Submitted' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'DRAFT', label: 'Draft' },
 ];
 
-const BAR_TONE_CLASSES: Record<
-  'primary' | 'tertiary' | 'secondary' | 'error',
-  { text: string; bar: string }
-> = {
-  primary: { text: 'text-primary', bar: 'bg-primary-container' },
-  tertiary: { text: 'text-tertiary', bar: 'bg-tertiary-container' },
-  secondary: { text: 'text-secondary', bar: 'bg-secondary' },
-  error: { text: 'text-error', bar: 'bg-error' },
-};
+const STATUS_BARS: Array<{
+  key: RequisitionStatus;
+  label: string;
+  text: string;
+  bar: string;
+}> = [
+  { key: 'APPROVED', label: 'Approved', text: 'text-primary', bar: 'bg-primary-container' },
+  { key: 'SUBMITTED', label: 'Submitted', text: 'text-tertiary', bar: 'bg-tertiary-container' },
+  { key: 'ORDERED', label: 'Ordered', text: 'text-secondary', bar: 'bg-secondary' },
+  { key: 'RECEIVED', label: 'Received', text: 'text-primary', bar: 'bg-primary' },
+  { key: 'REJECTED', label: 'Rejected', text: 'text-error', bar: 'bg-error' },
+];
 
 function RequesterDashboardContent() {
   const router = useRouter();
-  const { showToast } = useToast();
 
-  const [summary, setSummary] = useState<RequesterDashboardSummary | null>(null);
+  const [data, setData] = useState<RequesterDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<QuickStatusFilter>('ALL');
-  const [exporting, setExporting] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await requisitionsService.getRequesterSummary();
-      setSummary(response.data);
+      const response = await dashboardService.requester();
+      setData(response.data);
     } catch (err) {
-      setSummary(null);
+      setData(null);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
@@ -69,50 +68,21 @@ function RequesterDashboardContent() {
   }, [loadDashboard]);
 
   const filteredRequests = useMemo(() => {
-    if (!summary) return [];
-    if (statusFilter === 'ALL') return summary.recentRequests;
-    return summary.recentRequests.filter(
-      (req) => req.status === (statusFilter as RequisitionStatus)
-    );
-  }, [summary, statusFilter]);
+    if (!data) return [];
+    if (statusFilter === 'ALL') return data.recent;
+    return data.recent.filter((req) => req.status === statusFilter);
+  }, [data, statusFilter]);
 
-  const handleExportCsv = async () => {
-    setExporting(true);
-    try {
-      const blob = await requisitionsService.exportCsv({ mineOnly: true });
-      triggerFileDownload(
-        blob,
-        `my-requisitions-${new Date().toISOString().slice(0, 10)}.csv`
-      );
-      showToast({
-        message: 'Requester requisitions CSV exported.',
-        tone: 'success',
-      });
-    } catch (err) {
-      showToast({
-        message: getErrorMessage(err),
-        tone: 'error',
-      });
-    } finally {
-      setExporting(false);
-    }
-  };
+  const totalCount = data?.totals.requisitions ?? 0;
 
   return (
     <div className="flex flex-col w-full">
       {/* Top Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md mb-space-lg">
         <div>
-          <div className="flex items-center gap-space-sm mb-space-xs">
-            <span className="text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-lg">
-              Procurement Portal
-            </span>
-            {summary?.fiscalPeriod && (
-              <span className="text-label-sm text-on-surface-variant">
-                • {summary.fiscalPeriod}
-              </span>
-            )}
-          </div>
+          <span className="text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-lg inline-block mb-space-xs">
+            Procurement Portal
+          </span>
           <h1 className="text-headline-lg text-on-surface">
             Requester Dashboard
           </h1>
@@ -120,11 +90,10 @@ function RequesterDashboardContent() {
         <div className="flex flex-wrap items-center gap-space-sm">
           <Button
             variant="surface"
-            icon="download"
-            disabled={exporting}
-            onClick={() => void handleExportCsv()}
+            icon="refresh"
+            onClick={() => void loadDashboard()}
           >
-            {exporting ? 'Exporting...' : 'Export CSV'}
+            Refresh
           </Button>
           <Link
             href="/requisitions/new"
@@ -147,10 +116,10 @@ function RequesterDashboardContent() {
         <ErrorState
           title="Unable to load Requester Dashboard"
           message={error}
-          endpoint="GET /dashboard/requester/summary"
+          endpoint="GET /dashboard/requester"
           onRetry={() => void loadDashboard()}
         />
-      ) : !summary ? (
+      ) : !data ? (
         <div className="bg-surface-container-lowest rounded-xl shadow-sm">
           <EmptyState
             icon="receipt_long"
@@ -173,57 +142,34 @@ function RequesterDashboardContent() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter mb-space-xl">
             <KpiCard
               label="Total Requisitions"
-              value={formatInteger(summary.totalRequisitions)}
+              value={formatInteger(data.totals.requisitions)}
               icon="receipt_long"
               iconTone="primary"
-              badge={
-                <span className="inline-flex items-center gap-1 text-label-sm text-primary bg-primary-fixed/60 px-space-sm py-0.5 rounded-full">
-                  <Icon name="trending_up" className="text-sm" />
-                  {summary.totalRequisitionsDelta}
-                </span>
-              }
-              subtext="vs. last quarter"
+              subtext={`${formatInteger(data.totals.archived)} archived`}
             />
 
             <KpiCard
-              label="Pending Approvals"
-              value={formatInteger(summary.pendingApprovals)}
+              label="Pending Approval"
+              value={formatInteger(data.byStatus.SUBMITTED.count)}
               icon="hourglass_top"
               iconTone="tertiary"
-              badge={
-                <span className="inline-flex items-center gap-1 text-label-sm text-tertiary bg-tertiary-fixed/60 px-space-sm py-0.5 rounded-full">
-                  <Icon name="schedule" className="text-sm" />
-                  {summary.urgentPendingCount} urgent
-                </span>
-              }
-              subtext={`Avg. ${summary.avgWaitDays} wait`}
+              subtext={formatCurrency(data.byStatus.SUBMITTED.amount)}
             />
 
             <KpiCard
-              label="Approved This Month"
-              value={formatCurrency(summary.approvedThisMonthAmount)}
+              label="Open Commitments"
+              value={formatCurrency(data.commitments.open.outstandingValue)}
               icon="verified"
               iconTone="secondary"
-              badge={
-                <span className="inline-flex items-center gap-1 text-label-sm text-primary bg-primary-fixed/60 px-space-sm py-0.5 rounded-full">
-                  <Icon name="arrow_upward" className="text-sm" />
-                  {summary.approvedDelta}
-                </span>
-              }
-              subtext={`${summary.budgetPercentage} of budget`}
+              subtext={`${formatInteger(data.commitments.overdue.requisitions)} overdue`}
             />
 
             <KpiCard
               label="Saved Drafts"
-              value={formatInteger(summary.savedDraftsCount)}
+              value={formatInteger(data.byStatus.DRAFT.count)}
               icon="edit_document"
               iconTone="neutral"
-              badge={
-                <span className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant bg-surface-container px-space-sm py-0.5 rounded-full">
-                  Ready to submit
-                </span>
-              }
-              subtext="Editable drafts"
+              subtext={formatCurrency(data.byStatus.DRAFT.amount)}
             />
           </div>
 
@@ -231,7 +177,7 @@ function RequesterDashboardContent() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
             {/* Left 8 cols: Recent Requests Table */}
             <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
-              <div className="p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-md bg-surface-container-lowest">
+              <div className="p-space-lg flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
                 <div>
                   <h2 className="text-headline-sm text-on-surface">
                     Recent Requests
@@ -319,13 +265,13 @@ function RequesterDashboardContent() {
                             {req.title}
                           </td>
                           <td className="py-space-md px-space-md text-body-sm text-on-surface-variant whitespace-nowrap">
-                            {req.vendorName}
+                            {req.vendorName || '—'}
                           </td>
                           <td className="py-space-md px-space-md text-title-md text-on-surface text-right whitespace-nowrap tabular-nums">
                             {formatCurrency(req.totalAmount)}
                           </td>
                           <td className="py-space-md px-space-md text-body-sm text-on-surface-variant whitespace-nowrap">
-                            {formatDisplayDate(req.neededByDate)}
+                            {req.neededBy ? formatDisplayDate(req.neededBy) : '—'}
                           </td>
                           <td className="py-space-md px-space-lg whitespace-nowrap">
                             <StatusBadge status={req.status} />
@@ -339,8 +285,8 @@ function RequesterDashboardContent() {
 
               <div className="p-space-md px-space-lg bg-surface-container-low/40 flex items-center justify-between">
                 <span className="text-body-sm text-on-surface-variant tabular-nums">
-                  Showing {filteredRequests.length} of{' '}
-                  {formatInteger(summary.totalRequisitions)} requisitions
+                  Showing {filteredRequests.length} of {formatInteger(totalCount)}{' '}
+                  requisitions
                 </span>
                 <Link
                   href="/requisitions"
@@ -352,7 +298,7 @@ function RequesterDashboardContent() {
               </div>
             </div>
 
-            {/* Right 4 cols: Status Summary + Drafts & Action Needed */}
+            {/* Right 4 cols: Status Summary + Recent Rejections */}
             <div className="lg:col-span-4 flex flex-col gap-gutter">
               <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
                 <div className="flex items-center justify-between mb-space-md">
@@ -361,8 +307,7 @@ function RequesterDashboardContent() {
                       Status Summary
                     </h2>
                     <p className="text-body-sm text-on-surface-variant">
-                      Distribution across {formatInteger(summary.totalRequisitions)}{' '}
-                      requests
+                      Distribution across {formatInteger(totalCount)} requests
                     </p>
                   </div>
                   <Icon
@@ -370,117 +315,76 @@ function RequesterDashboardContent() {
                     className="text-on-surface-variant"
                   />
                 </div>
-                {summary.statusDistribution.length === 0 ? (
-                  <p className="text-body-sm text-on-surface-variant">
-                    No distribution data available.
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-space-md">
-                    {summary.statusDistribution.map((item) => {
-                      const tone = BAR_TONE_CLASSES[item.tone];
-                      return (
-                        <div key={item.label}>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-label-md text-on-surface">
-                              {item.label}
-                            </span>
-                            <span
-                              className={`text-label-md tabular-nums ${tone.text}`}
-                            >
-                              {item.percentage}%
-                            </span>
-                          </div>
-                          <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
-                            <div
-                              className={`h-full rounded-full transition-all duration-500 ${tone.bar}`}
-                              style={{
-                                width: `${Math.min(100, Math.max(0, item.percentage))}%`,
-                              }}
-                            />
-                          </div>
+                <div className="flex flex-col gap-space-md">
+                  {STATUS_BARS.map((item) => {
+                    const count = data.byStatus[item.key]?.count ?? 0;
+                    const pct =
+                      totalCount > 0 ? Math.round((count / totalCount) * 100) : 0;
+                    return (
+                      <div key={item.key}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-label-md text-on-surface">
+                            {item.label} ({count})
+                          </span>
+                          <span
+                            className={`text-label-md tabular-nums ${item.text}`}
+                          >
+                            {pct}%
+                          </span>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${item.bar}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
                 <div className="flex items-center justify-between mb-space-md">
                   <h2 className="text-headline-sm text-on-surface">
-                    Drafts &amp; Action Needed
+                    Recent Rejections
                   </h2>
-                  <span className="px-space-sm py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant text-label-sm tabular-nums">
-                    {summary.actionItems.length} Items
+                  <span className="px-space-sm py-0.5 rounded-full bg-error-container text-on-error-container text-label-sm tabular-nums">
+                    {data.recentRejections.length}
                   </span>
                 </div>
 
-                {summary.actionItems.length === 0 ? (
+                {data.recentRejections.length === 0 ? (
                   <p className="text-body-sm text-on-surface-variant">
-                    No pending drafts or returned requisitions.
+                    No recently rejected requisitions.
                   </p>
                 ) : (
                   <div className="flex flex-col gap-space-sm">
-                    {summary.actionItems.map((item) => {
-                      const isActionNeeded = item.type === 'ACTION_NEEDED';
-                      const targetHref = isActionNeeded
-                        ? `/requisitions/${encodeURIComponent(item.requisitionId)}`
-                        : `/requisitions/${encodeURIComponent(item.requisitionId)}/edit`;
-                      return (
-                        <Link
-                          key={item.id}
-                          href={targetHref}
-                          className={`p-space-md rounded-xl transition-colors flex items-start justify-between gap-space-sm group ${
-                            isActionNeeded
-                              ? 'bg-error-container/40 hover:bg-error-container/70'
-                              : 'bg-surface-container-low hover:bg-surface-container'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-space-xs mb-0.5">
-                              <span
-                                className={`text-label-sm ${
-                                  isActionNeeded
-                                    ? 'text-on-error-container'
-                                    : 'text-on-surface-variant'
-                                }`}
-                              >
-                                {isActionNeeded ? 'ACTION NEEDED' : 'DRAFT'}
-                              </span>
-                              <span
-                                className={`text-label-sm ${
-                                  isActionNeeded
-                                    ? 'text-on-error-container/70'
-                                    : 'text-outline'
-                                }`}
-                              >
-                                • {item.requisitionNumber}
-                              </span>
-                            </div>
-                            <p className="text-title-md text-on-surface truncate">
-                              {item.title}
+                    {data.recentRejections.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/requisitions/${encodeURIComponent(item.id)}`}
+                        className="p-space-md rounded-xl bg-error-container/40 hover:bg-error-container/70 transition-colors flex items-start justify-between gap-space-sm"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-label-sm text-on-error-container font-semibold">
+                            {item.requisitionNumber}
+                          </span>
+                          <p className="text-title-md text-on-surface truncate">
+                            {item.title}
+                          </p>
+                          {item.reason && (
+                            <p className="text-body-sm text-on-error-container truncate">
+                              {item.reason}
                             </p>
-                            <p
-                              className={`text-body-sm ${
-                                isActionNeeded
-                                  ? 'text-on-error-container'
-                                  : 'text-on-surface-variant'
-                              }`}
-                            >
-                              {item.subtitle}
-                            </p>
-                          </div>
-                          <Icon
-                            name={isActionNeeded ? 'edit' : 'arrow_forward_ios'}
-                            className={
-                              isActionNeeded
-                                ? 'text-on-error-container'
-                                : 'text-on-surface-variant group-hover:text-primary transition-colors'
-                            }
-                          />
-                        </Link>
-                      );
-                    })}
+                          )}
+                        </div>
+                        <Icon
+                          name="chevron_right"
+                          className="text-on-error-container shrink-0"
+                        />
+                      </Link>
+                    ))}
                   </div>
                 )}
               </div>

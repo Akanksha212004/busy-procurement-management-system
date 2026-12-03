@@ -1,150 +1,93 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { auditService, getErrorMessage } from '@/src/services/api';
-import type {
-  AuditActionType,
-  AuditEntityType,
-  AuditEvent,
-  AuditFilterParams,
-  AuditListResponse,
-} from '@/src/types';
+import { getErrorMessage, requisitionsService } from '@/src/services/api';
+import type { AuditEvent, Requisition } from '@/src/types';
 import {
   Button,
   EmptyState,
   ErrorState,
   Icon,
-  KpiCard,
-  LoadingKpiGridSkeleton,
   LoadingTableSkeleton,
   Modal,
   RoleBadge,
-  useToast,
 } from '@/src/components/ui';
 import { formatDateTime } from '@/src/lib/dates';
-import { formatInteger } from '@/src/lib/format';
-import { triggerFileDownload } from '@/src/lib/csv';
 
-const PAGE_SIZE = 15;
-
-const ACTION_LABELS: Record<AuditActionType, string> = {
-  REQUISITION_CREATED: 'Requisition Created',
-  REQUISITION_UPDATED: 'Requisition Updated',
-  REQUISITION_SUBMITTED: 'Requisition Submitted',
-  REQUISITION_APPROVED: 'Requisition Approved',
-  REQUISITION_REJECTED: 'Requisition Rejected',
-  CHANGES_REQUESTED: 'Changes Requested',
-  REQUISITION_CANCELLED: 'Requisition Cancelled',
-  BULK_APPROVED: 'Bulk Approved',
-  RECEIPT_RECORDED: 'Partial Receipt Recorded',
-  RECEIVING_COMPLETED: 'Receiving Completed',
-  ALERT_ACKNOWLEDGED: 'Alert Acknowledged',
-  POLICY_UPDATED: 'Policy Updated',
-  USER_LOGIN: 'User Sign-In',
-  PROFILE_UPDATED: 'Profile Updated',
-};
-
-const ENTITY_LABELS: Record<AuditEntityType, string> = {
-  REQUISITION: 'Requisition',
-  PURCHASE_ORDER: 'Purchase Order',
-  ALERT: 'Alert',
-  POLICY: 'Approval Policy',
-  USER: 'User Account',
+const EVENT_LABELS: Record<string, string> = {
+  CREATED: 'Requisition Created',
+  EDITED: 'Requisition Edited',
+  SUBMITTED: 'Requisition Submitted',
+  APPROVER_ASSIGNED: 'Approver Assigned',
+  APPROVED: 'Approved',
+  REJECTED: 'Rejected',
+  ORDERED: 'Marked as Ordered',
+  PARTIALLY_RECEIVED: 'Partially Received',
+  RECEIVED: 'Fully Received',
+  DELIVERY_DATE_CHANGED: 'Delivery Date Changed',
+  ALERT_DISMISSED: 'Overdue Alert Dismissed',
 };
 
 export default function AuditHistoryPage() {
-  const { showToast } = useToast();
+  const [requisitions, setRequisitions] = useState<Requisition[]>([]);
+  const [selectedReqId, setSelectedReqId] = useState<string>('');
+  const [events, setEvents] = useState<AuditEvent[]>([]);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState<AuditActionType | 'ALL'>(
-    'ALL'
-  );
-  const [entityFilter, setEntityFilter] = useState<AuditEntityType | 'ALL'>(
-    'ALL'
-  );
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [page, setPage] = useState(1);
-
-  const [data, setData] = useState<AuditListResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingList, setLoadingList] = useState(true);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [exporting, setExporting] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<AuditEvent | null>(null);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(search.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
-
-  const queryParams = useMemo<AuditFilterParams>(
-    () => ({
-      search: debouncedSearch || undefined,
-      action: actionFilter,
-      entityType: entityFilter,
-      dateFrom: dateFrom || undefined,
-      dateTo: dateTo || undefined,
-      page,
-      pageSize: PAGE_SIZE,
-    }),
-    [debouncedSearch, actionFilter, entityFilter, dateFrom, dateTo, page]
-  );
-
-  const loadAuditLogs = useCallback(async () => {
-    setLoading(true);
+  const loadRequisitions = useCallback(async () => {
+    setLoadingList(true);
     setError(null);
     try {
-      const res = await auditService.list(queryParams);
-      setData(res.data);
+      const res = await requisitionsService.list({
+        archived: 'all',
+        pageSize: 50,
+      });
+      const items = res.data.items;
+      setRequisitions(items);
+      if (items.length > 0 && !selectedReqId) {
+        setSelectedReqId(items[0].id);
+      }
     } catch (err) {
-      setData(null);
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      setLoadingList(false);
     }
-  }, [queryParams]);
+  }, [selectedReqId]);
+
+  const loadHistory = useCallback(async (reqId: string) => {
+    if (!reqId) {
+      setEvents([]);
+      return;
+    }
+    setLoadingHistory(true);
+    setError(null);
+    try {
+      const res = await requisitionsService.history(reqId);
+      setEvents(res.data.items);
+    } catch (err) {
+      setEvents([]);
+      setError(getErrorMessage(err));
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, []);
 
   useEffect(() => {
-    void loadAuditLogs();
-  }, [loadAuditLogs]);
+    void loadRequisitions();
+  }, [loadRequisitions]);
 
-  const handleExportCsv = async () => {
-    setExporting(true);
-    try {
-      const blob = await auditService.exportCsv(queryParams);
-      triggerFileDownload(
-        blob,
-        `audit-history-${new Date().toISOString().slice(0, 10)}.csv`
-      );
-      showToast({ message: 'Audit history CSV exported.', tone: 'success' });
-    } catch (err) {
-      showToast({ message: getErrorMessage(err), tone: 'error' });
-    } finally {
-      setExporting(false);
+  useEffect(() => {
+    if (selectedReqId) {
+      void loadHistory(selectedReqId);
     }
-  };
+  }, [selectedReqId, loadHistory]);
 
-  const getEntityHref = (ev: AuditEvent): string | null => {
-    if (ev.entityType === 'REQUISITION') {
-      return `/requisitions/${encodeURIComponent(ev.entityId)}`;
-    }
-    if (ev.entityType === 'PURCHASE_ORDER') {
-      return `/receiving?po=${encodeURIComponent(ev.entityId)}`;
-    }
-    if (ev.entityType === 'ALERT') {
-      return '/alerts';
-    }
-    return null;
-  };
-
-  const summary = data?.summary;
-  const items = data?.items ?? [];
-  const totalPages = Math.max(1, data?.totalPages ?? 1);
+  const selectedReq = requisitions.find((r) => r.id === selectedReqId) ?? null;
 
   return (
     <div className="flex flex-col w-full gap-space-lg">
@@ -156,168 +99,84 @@ export default function AuditHistoryPage() {
           </span>
           <h1 className="text-headline-lg text-on-surface">Audit History</h1>
         </div>
-        <div className="flex items-center gap-space-sm">
-          <Button
-            variant="surface"
-            icon="download"
-            disabled={exporting}
-            onClick={() => void handleExportCsv()}
+        {selectedReq && (
+          <Link
+            href={`/requisitions/${encodeURIComponent(selectedReq.id)}`}
+            className="inline-flex items-center gap-1 px-space-md py-space-sm rounded-xl bg-primary-container text-on-primary text-label-lg hover:bg-primary transition-colors"
           >
-            {exporting ? 'Exporting...' : 'Export Audit CSV'}
-          </Button>
-        </div>
+            Open {selectedReq.requisitionNumber}
+            <Icon name="chevron_right" className="text-base" />
+          </Link>
+        )}
       </div>
 
-      {/* KPI Strip */}
-      {loading && !data ? (
-        <LoadingKpiGridSkeleton count={4} />
-      ) : summary ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
-          <KpiCard
-            variant="compact"
-            label="Total Audit Events"
-            value={formatInteger(summary.totalEvents)}
-            subtext="Immutable ledger records"
-            icon="history"
-            iconTone="primary"
-          />
-          <KpiCard
-            variant="compact"
-            label="Approvals Logged"
-            value={formatInteger(summary.approvalsCount)}
-            subtext="Single & bulk decisions"
-            icon="verified"
-            iconTone="secondary"
-          />
-          <KpiCard
-            variant="compact"
-            label="Rejections Logged"
-            value={formatInteger(summary.rejectionsCount)}
-            subtext="With mandatory reason"
-            icon="cancel"
-            iconTone="error"
-          />
-          <KpiCard
-            variant="compact"
-            label="Receiving Events"
-            value={formatInteger(summary.receivingEventsCount)}
-            subtext="Partial & full receipts"
-            icon="inventory_2"
-            iconTone="tertiary"
-          />
-        </div>
-      ) : null}
-
-      {/* Filter Bar */}
-      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-wrap items-center gap-space-sm">
-        <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Icon
-            name="search"
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search actor, reference ID, or summary..."
-            aria-label="Search audit logs"
-            className="w-full h-[38px] pl-10 pr-3 rounded-xl bg-surface-container-low text-on-surface text-body-sm placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-
-        <div className="relative">
-          <select
-            aria-label="Filter by audit action"
-            value={actionFilter}
-            onChange={(e) => {
-              setActionFilter(e.target.value as AuditActionType | 'ALL');
-              setPage(1);
-            }}
-            className="h-[38px] pl-3 pr-8 rounded-xl bg-surface-container-low text-on-surface text-label-lg appearance-none cursor-pointer focus:outline-none"
+      {/* Requisition Selector */}
+      <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-wrap items-center justify-between gap-space-md">
+        <div className="flex items-center gap-space-sm flex-1 min-w-[260px]">
+          <label
+            htmlFor="audit-req-select"
+            className="text-label-lg text-on-surface-variant whitespace-nowrap"
           >
-            <option value="ALL">Action: All</option>
-            {(Object.keys(ACTION_LABELS) as AuditActionType[]).map((act) => (
-              <option key={act} value={act}>
-                {ACTION_LABELS[act]}
-              </option>
-            ))}
-          </select>
-          <Icon
-            name="expand_more"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none"
-          />
+            Requisition:
+          </label>
+          <div className="relative flex-1 max-w-md">
+            <select
+              id="audit-req-select"
+              value={selectedReqId}
+              disabled={loadingList || requisitions.length === 0}
+              onChange={(e) => setSelectedReqId(e.target.value)}
+              className="w-full h-[38px] pl-3 pr-8 rounded-xl bg-surface-container-low text-on-surface text-label-lg appearance-none cursor-pointer focus:outline-none"
+            >
+              {requisitions.map((req) => (
+                <option key={req.id} value={req.id}>
+                  {req.requisitionNumber} — {req.title} ({req.status})
+                </option>
+              ))}
+            </select>
+            <Icon
+              name="expand_more"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none"
+            />
+          </div>
         </div>
-
-        <div className="relative">
-          <select
-            aria-label="Filter by entity type"
-            value={entityFilter}
-            onChange={(e) => {
-              setEntityFilter(e.target.value as AuditEntityType | 'ALL');
-              setPage(1);
-            }}
-            className="h-[38px] pl-3 pr-8 rounded-xl bg-surface-container-low text-on-surface text-label-lg appearance-none cursor-pointer focus:outline-none"
-          >
-            <option value="ALL">Entity: All</option>
-            {(Object.keys(ENTITY_LABELS) as AuditEntityType[]).map((ent) => (
-              <option key={ent} value={ent}>
-                {ENTITY_LABELS[ent]}
-              </option>
-            ))}
-          </select>
-          <Icon
-            name="expand_more"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none"
-          />
-        </div>
-
-        <div className="flex items-center gap-space-xs">
-          <input
-            type="date"
-            aria-label="Audit start date"
-            value={dateFrom}
-            onChange={(e) => {
-              setDateFrom(e.target.value);
-              setPage(1);
-            }}
-            className="h-[38px] px-2.5 rounded-xl bg-surface-container-low text-on-surface text-label-md focus:outline-none"
-          />
-          <span className="text-on-surface-variant text-label-sm">to</span>
-          <input
-            type="date"
-            aria-label="Audit end date"
-            value={dateTo}
-            onChange={(e) => {
-              setDateTo(e.target.value);
-              setPage(1);
-            }}
-            className="h-[38px] px-2.5 rounded-xl bg-surface-container-low text-on-surface text-label-md focus:outline-none"
-          />
-        </div>
+        <Button
+          variant="surface"
+          icon="refresh"
+          disabled={!selectedReqId || loadingHistory}
+          onClick={() => void loadHistory(selectedReqId)}
+        >
+          Refresh
+        </Button>
       </div>
 
       {/* Audit Table */}
-      {loading ? (
+      {loadingList || loadingHistory ? (
         <div className="bg-surface-container-lowest rounded-xl shadow-sm">
-          <LoadingTableSkeleton rows={8} />
+          <LoadingTableSkeleton rows={6} />
         </div>
       ) : error ? (
         <ErrorState
           title="Unable to load Audit History"
           message={error}
-          endpoint="GET /audit-logs"
-          onRetry={() => void loadAuditLogs()}
+          endpoint={
+            selectedReqId
+              ? `GET /requisitions/${selectedReqId}/history`
+              : 'GET /requisitions'
+          }
+          onRetry={() =>
+            selectedReqId ? void loadHistory(selectedReqId) : void loadRequisitions()
+          }
         />
-      ) : items.length === 0 ? (
+      ) : events.length === 0 ? (
         <div className="bg-surface-container-lowest rounded-xl shadow-sm">
           <EmptyState
             icon="history"
             title="No audit events found"
-            description="System activity logs matching your filter criteria will appear here."
+            description="Select a requisition to view its immutable activity timeline."
           />
         </div>
       ) : (
-        <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
+        <div className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -326,117 +185,72 @@ export default function AuditHistoryPage() {
                     Timestamp
                   </th>
                   <th className="py-3 px-space-md whitespace-nowrap">Actor</th>
-                  <th className="py-3 px-space-md whitespace-nowrap">Action</th>
-                  <th className="py-3 px-space-md whitespace-nowrap">Entity</th>
-                  <th className="py-3 px-space-md">Summary</th>
+                  <th className="py-3 px-space-md whitespace-nowrap">Event</th>
+                  <th className="py-3 px-space-md whitespace-nowrap">
+                    Status Transition
+                  </th>
+                  <th className="py-3 px-space-md">Comment</th>
                   <th className="py-3 px-space-md text-right whitespace-nowrap">
                     Details
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container/60">
-                {items.map((ev) => {
-                  const entityHref = getEntityHref(ev);
-                  return (
-                    <tr
-                      key={ev.id}
-                      className="hover:bg-surface-container-low/60 transition-colors"
-                    >
-                      <td className="py-3.5 px-space-md text-body-sm text-on-surface-variant whitespace-nowrap tabular-nums">
-                        {formatDateTime(ev.timestamp)}
-                      </td>
-                      <td className="py-3.5 px-space-md whitespace-nowrap">
-                        <div className="flex items-center gap-space-xs">
-                          <span className="text-title-md text-on-surface">
-                            {ev.actorName}
-                          </span>
-                          <RoleBadge role={ev.actorRole} />
-                        </div>
-                        <div className="text-label-sm text-on-surface-variant">
-                          {ev.actorEmail}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-space-md whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface-container text-on-surface text-label-md">
-                          {ACTION_LABELS[ev.action] ?? ev.action}
+                {events.map((ev) => (
+                  <tr
+                    key={ev.id}
+                    className="hover:bg-surface-container-low/60 transition-colors"
+                  >
+                    <td className="py-3.5 px-space-md text-body-sm text-on-surface-variant whitespace-nowrap tabular-nums">
+                      {formatDateTime(ev.createdAt)}
+                    </td>
+                    <td className="py-3.5 px-space-md whitespace-nowrap">
+                      <div className="flex items-center gap-space-xs">
+                        <span className="text-title-md text-on-surface">
+                          {ev.actor.name}
                         </span>
-                      </td>
-                      <td className="py-3.5 px-space-md whitespace-nowrap">
-                        <div className="text-label-sm text-on-surface-variant">
-                          {ENTITY_LABELS[ev.entityType] ?? ev.entityType}
-                        </div>
-                        {entityHref ? (
-                          <Link
-                            href={entityHref}
-                            className="text-label-lg text-primary hover:underline"
-                          >
-                            {ev.entityReference}
-                          </Link>
-                        ) : (
-                          <span className="text-label-lg text-on-surface">
-                            {ev.entityReference}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-space-md text-body-sm text-on-surface min-w-[240px]">
-                        {ev.summary}
-                      </td>
-                      <td className="py-3.5 px-space-md text-right whitespace-nowrap">
-                        <Button
-                          size="sm"
-                          variant="subtle"
-                          onClick={() => setSelectedEvent(ev)}
-                        >
-                          Inspect
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        <RoleBadge role={ev.actor.role} />
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-space-md whitespace-nowrap">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface-container text-on-surface text-label-md">
+                        {EVENT_LABELS[ev.eventType] ?? ev.eventType}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-space-md whitespace-nowrap text-label-md text-on-surface-variant">
+                      {ev.previousStatus} → {ev.newStatus}
+                    </td>
+                    <td className="py-3.5 px-space-md text-body-sm text-on-surface min-w-[200px]">
+                      {ev.comment ?? '—'}
+                    </td>
+                    <td className="py-3.5 px-space-md text-right whitespace-nowrap">
+                      <Button
+                        size="sm"
+                        variant="subtle"
+                        onClick={() => setSelectedEvent(ev)}
+                      >
+                        Inspect
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-          </div>
-
-          <div className="bg-surface-container-low px-space-md py-3 flex items-center justify-between">
-            <span className="text-body-sm text-on-surface-variant tabular-nums">
-              Page {page} of {totalPages} ({formatInteger(data?.total ?? 0)}{' '}
-              events)
-            </span>
-            <div className="flex items-center gap-space-xs">
-              <Button
-                size="sm"
-                variant="surface"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                size="sm"
-                variant="surface"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                Next
-              </Button>
-            </div>
           </div>
         </div>
       )}
 
-      {/* Event Metadata Modal */}
+      {/* Event Details Modal */}
       <Modal
         open={Boolean(selectedEvent)}
         onClose={() => setSelectedEvent(null)}
         title={
           selectedEvent
-            ? ACTION_LABELS[selectedEvent.action] ?? selectedEvent.action
+            ? EVENT_LABELS[selectedEvent.eventType] ?? selectedEvent.eventType
             : 'Audit Event'
         }
         subtitle={
-          selectedEvent
-            ? `${selectedEvent.entityReference} • ${formatDateTime(selectedEvent.timestamp)}`
-            : undefined
+          selectedEvent ? formatDateTime(selectedEvent.createdAt) : undefined
         }
         footer={
           <Button
@@ -455,31 +269,33 @@ export default function AuditHistoryPage() {
                   Actor
                 </span>
                 <span className="text-title-md text-on-surface">
-                  {selectedEvent.actorName} ({selectedEvent.actorRole})
+                  {selectedEvent.actor.name} ({selectedEvent.actor.role})
                 </span>
               </div>
               <div>
                 <span className="text-label-sm uppercase text-on-surface-variant block">
-                  IP Address
+                  Status
                 </span>
-                <span className="text-title-md text-on-surface font-mono">
-                  {selectedEvent.ipAddress ?? '—'}
+                <span className="text-title-md text-on-surface">
+                  {selectedEvent.previousStatus} → {selectedEvent.newStatus}
                 </span>
               </div>
             </div>
-            <div>
-              <span className="text-label-sm uppercase text-on-surface-variant block mb-1">
-                Summary
-              </span>
-              <p className="text-on-surface">{selectedEvent.summary}</p>
-            </div>
-            {selectedEvent.metadata && (
+            {selectedEvent.comment && (
               <div>
                 <span className="text-label-sm uppercase text-on-surface-variant block mb-1">
-                  Event Metadata
+                  Comment
+                </span>
+                <p className="text-on-surface">{selectedEvent.comment}</p>
+              </div>
+            )}
+            {selectedEvent.details && (
+              <div>
+                <span className="text-label-sm uppercase text-on-surface-variant block mb-1">
+                  Event Details
                 </span>
                 <pre className="p-space-md rounded-xl bg-surface-container-low text-label-sm font-mono overflow-x-auto text-on-surface">
-                  {JSON.stringify(selectedEvent.metadata, null, 2)}
+                  {JSON.stringify(selectedEvent.details, null, 2)}
                 </pre>
               </div>
             )}

@@ -6,10 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/src/context/AuthContext';
 import { getErrorMessage, requisitionsService } from '@/src/services/api';
 import type {
-  Department,
   Requisition,
-  RequisitionFilterParams,
-  RequisitionListResponse,
+  RequisitionListQuery,
+  RequisitionPage,
   RequisitionStatus,
 } from '@/src/types';
 import {
@@ -18,39 +17,38 @@ import {
   EmptyState,
   ErrorState,
   Icon,
-  KpiCard,
-  LoadingKpiGridSkeleton,
   LoadingTableSkeleton,
   StatusBadge,
   UserAvatar,
   useToast,
 } from '@/src/components/ui';
-import {
-  formatCompactCurrency,
-  formatCurrency,
-  formatInteger,
-} from '@/src/lib/format';
+import { formatCurrency, formatInteger } from '@/src/lib/format';
 import { formatDisplayDate } from '@/src/lib/dates';
 import {
   canApproveOrReject,
   canEditRequisition,
   REQUISITION_STATUS_LABELS,
 } from '@/src/lib/requisitionStatus';
-import { triggerFileDownload } from '@/src/lib/csv';
 
 const ALL_STATUSES: RequisitionStatus[] = [
   'DRAFT',
-  'PENDING_APPROVAL',
-  'CHANGES_REQUESTED',
+  'SUBMITTED',
   'APPROVED',
   'REJECTED',
   'ORDERED',
-  'PARTIALLY_RECEIVED',
   'RECEIVED',
-  'CANCELLED',
 ];
 
 const PAGE_SIZE = 10;
+
+type SortOption = 'newest' | 'oldest' | 'amount-desc' | 'amount-asc' | 'needed-by';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 function RequisitionsListingContent() {
   const router = useRouter();
@@ -65,23 +63,17 @@ function RequisitionsListingContent() {
   const [statusFilter, setStatusFilter] = useState<RequisitionStatus | 'ALL'>(
     (searchParams.get('status') as RequisitionStatus | 'ALL') || 'ALL'
   );
-  const [departmentFilter, setDepartmentFilter] = useState<string>(
-    searchParams.get('department') ?? 'ALL'
-  );
   const [dateFrom, setDateFrom] = useState(searchParams.get('dateFrom') ?? '');
   const [dateTo, setDateTo] = useState(searchParams.get('dateTo') ?? '');
-  const [sortBy, setSortBy] =
-    useState<NonNullable<RequisitionFilterParams['sortBy']>>('newest');
+  const [sortOption, setSortOption] = useState<SortOption>('newest');
   const [page, setPage] = useState(1);
 
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [data, setData] = useState<RequisitionListResponse | null>(null);
+  const [data, setData] = useState<RequisitionPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkApproving, setBulkApproving] = useState(false);
-  const [exporting, setExporting] = useState(false);
 
   const [rejectTarget, setRejectTarget] = useState<Requisition | null>(null);
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
@@ -100,36 +92,35 @@ function RequisitionsListingContent() {
     setDebouncedSearch(q);
   }, [searchParams]);
 
-  useEffect(() => {
-    void requisitionsService
-      .listDepartments()
-      .then((res) => setDepartments(res.data))
-      .catch(() => {
-        // Handled cleanly by main list request if backend unavailable
-      });
-  }, []);
+  const queryParams = useMemo<RequisitionListQuery>(() => {
+    let sortBy: RequisitionListQuery['sortBy'] = 'createdAt';
+    let sortOrder: RequisitionListQuery['sortOrder'] = 'desc';
 
-  const queryParams = useMemo<RequisitionFilterParams>(
-    () => ({
-      search: debouncedSearch || undefined,
-      status: statusFilter,
-      department: departmentFilter,
-      dateFrom: dateFrom || undefined,
-      dateTo: dateTo || undefined,
+    if (sortOption === 'oldest') {
+      sortBy = 'createdAt';
+      sortOrder = 'asc';
+    } else if (sortOption === 'amount-desc') {
+      sortBy = 'totalAmount';
+      sortOrder = 'desc';
+    } else if (sortOption === 'amount-asc') {
+      sortBy = 'totalAmount';
+      sortOrder = 'asc';
+    } else if (sortOption === 'needed-by') {
+      sortBy = 'neededBy';
+      sortOrder = 'asc';
+    }
+
+    return {
+      q: debouncedSearch || undefined,
+      status: statusFilter === 'ALL' ? undefined : statusFilter,
+      createdFrom: dateFrom || undefined,
+      createdTo: dateTo || undefined,
       sortBy,
+      sortOrder,
       page,
       pageSize: PAGE_SIZE,
-    }),
-    [
-      debouncedSearch,
-      statusFilter,
-      departmentFilter,
-      dateFrom,
-      dateTo,
-      sortBy,
-      page,
-    ]
-  );
+    };
+  }, [debouncedSearch, statusFilter, dateFrom, dateTo, sortOption, page]);
 
   const loadRequisitions = useCallback(async () => {
     setLoading(true);
@@ -184,17 +175,14 @@ function RequisitionsListingContent() {
     if (selectedIds.length === 0) return;
     setBulkApproving(true);
     try {
-      const res = await requisitionsService.batchApprove({
-        requisitionIds: selectedIds,
-      });
-      const approvedCount = res.data.approvedIds.length;
-      const skippedCount = res.data.skipped.length;
+      const res = await requisitionsService.bulkApprove(selectedIds);
+      const { succeeded, failed } = res.data;
       showToast({
         message:
-          skippedCount > 0
-            ? `Approved ${approvedCount} requisition(s); ${skippedCount} skipped due to policy/limit rules.`
-            : `Approved ${approvedCount} requisition(s).`,
-        tone: skippedCount > 0 ? 'warning' : 'success',
+          failed > 0
+            ? `Approved ${succeeded} requisition(s); ${failed} failed due to policy/limit rules.`
+            : `Approved ${succeeded} requisition(s).`,
+        tone: failed > 0 ? 'warning' : 'success',
       });
       setSelectedIds([]);
       await loadRequisitions();
@@ -246,30 +234,13 @@ function RequisitionsListingContent() {
     }
   };
 
-  const handleExportCsv = async () => {
-    setExporting(true);
-    try {
-      const blob = await requisitionsService.exportCsv(queryParams);
-      triggerFileDownload(
-        blob,
-        `requisitions-${new Date().toISOString().slice(0, 10)}.csv`
-      );
-      showToast({ message: 'Requisitions CSV downloaded.', tone: 'success' });
-    } catch (err) {
-      showToast({ message: getErrorMessage(err), tone: 'error' });
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const handleResetFilters = () => {
     setSearch('');
     setDebouncedSearch('');
     setStatusFilter('ALL');
-    setDepartmentFilter('ALL');
     setDateFrom('');
     setDateTo('');
-    setSortBy('newest');
+    setSortOption('newest');
     setPage(1);
     router.replace('/requisitions');
   };
@@ -277,11 +248,9 @@ function RequisitionsListingContent() {
   const hasActiveFilters =
     Boolean(debouncedSearch) ||
     statusFilter !== 'ALL' ||
-    departmentFilter !== 'ALL' ||
     Boolean(dateFrom) ||
     Boolean(dateTo);
 
-  const summary = data?.summary;
   const totalResults = data?.total ?? 0;
   const totalPages = Math.max(1, data?.totalPages ?? 1);
   const rangeStart = totalResults === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
@@ -292,27 +261,12 @@ function RequisitionsListingContent() {
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-space-md">
         <div className="flex flex-col gap-space-xs">
-          <div className="flex items-center gap-space-sm">
-            <span className="text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-lg">
-              Procurement
-            </span>
-            {summary?.fiscalPeriod && (
-              <span className="text-label-sm text-on-surface-variant">
-                {summary.fiscalPeriod}
-              </span>
-            )}
-          </div>
+          <span className="text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-lg w-fit">
+            Procurement
+          </span>
           <h1 className="text-headline-lg text-on-surface">All Requisitions</h1>
         </div>
         <div className="flex flex-wrap items-center gap-space-sm">
-          <Button
-            variant="surface"
-            icon="download"
-            disabled={exporting}
-            onClick={() => void handleExportCsv()}
-          >
-            {exporting ? 'Exporting...' : 'Export CSV'}
-          </Button>
           {(!user || isRequester) && (
             <Link
               href="/requisitions/new"
@@ -324,46 +278,6 @@ function RequisitionsListingContent() {
           )}
         </div>
       </div>
-
-      {/* Compact 4-KPI Summary Strip */}
-      {loading && !data ? (
-        <LoadingKpiGridSkeleton count={4} />
-      ) : summary ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
-          <KpiCard
-            variant="compact"
-            label="Total Requisitions"
-            value={formatInteger(summary.totalRequisitions)}
-            subtext={summary.totalRequisitionsDelta}
-            icon="receipt_long"
-            iconTone="primary"
-          />
-          <KpiCard
-            variant="compact"
-            label="Pending Approval"
-            value={formatInteger(summary.pendingApprovalCount)}
-            subtext={`${formatCurrency(summary.pendingApprovalValue)} value`}
-            icon="hourglass_top"
-            iconTone="tertiary"
-          />
-          <KpiCard
-            variant="compact"
-            label="Approved This Month"
-            value={formatInteger(summary.approvedThisMonthCount)}
-            subtext={summary.avgSlaDaysLabel}
-            icon="verified"
-            iconTone="secondary"
-          />
-          <KpiCard
-            variant="compact"
-            label="Total Committed"
-            value={formatCompactCurrency(summary.totalCommittedAmount)}
-            subtext={summary.budgetUtilizationLabel}
-            icon="payments"
-            iconTone="primary"
-          />
-        </div>
-      ) : null}
 
       {/* Filter & Search Toolbar */}
       <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-wrap items-center justify-between gap-space-md">
@@ -406,30 +320,6 @@ function RequisitionsListingContent() {
             />
           </div>
 
-          <div className="relative">
-            <select
-              aria-label="Filter by department"
-              value={departmentFilter}
-              onChange={(e) => {
-                setDepartmentFilter(e.target.value);
-                setPage(1);
-              }}
-              className="h-[38px] pl-3 pr-8 rounded-xl bg-surface-container-low text-on-surface text-label-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-lowest transition-all"
-            >
-              <option value="ALL">Department: All</option>
-              {departments.map((dept) => (
-                <option key={dept.id} value={dept.id}>
-                  {dept.name}
-                </option>
-              ))}
-            </select>
-            <Icon
-              name="expand_more"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none"
-            />
-          </div>
-
-          {/* Date Range Inputs */}
           <div className="flex items-center gap-space-xs">
             <input
               type="date"
@@ -469,13 +359,9 @@ function RequisitionsListingContent() {
           <div className="relative">
             <select
               aria-label="Sort requisitions"
-              value={sortBy}
+              value={sortOption}
               onChange={(e) => {
-                setSortBy(
-                  e.target.value as NonNullable<
-                    RequisitionFilterParams['sortBy']
-                  >
-                );
+                setSortOption(e.target.value as SortOption);
                 setPage(1);
               }}
               className="h-[38px] pl-3 pr-8 rounded-xl bg-surface-container-low text-on-surface text-label-lg appearance-none cursor-pointer focus:outline-none focus:bg-surface-container-lowest transition-all"
@@ -659,28 +545,28 @@ function RequisitionsListingContent() {
                                 {req.title}
                               </div>
                               <div className="text-label-sm text-on-surface-variant">
-                                {req.department}
+                                {req.department || '—'}
                               </div>
                             </Link>
                           </td>
                           <td className="py-3.5 px-space-sm whitespace-nowrap">
                             <div className="flex items-center gap-space-sm">
                               <UserAvatar
-                                name={req.requesterName}
-                                initials={req.requesterInitials}
+                                name={req.requester.name}
+                                initials={getInitials(req.requester.name)}
                                 size="sm"
-                                tone={req.requesterAvatarTone ?? 'primary'}
+                                tone="primary"
                               />
                               <span className="text-body-sm text-on-surface">
-                                {req.requesterName}
+                                {req.requester.name}
                               </span>
                             </div>
                           </td>
                           <td className="py-3.5 px-space-sm text-body-sm text-on-surface-variant whitespace-nowrap">
-                            {req.vendorName}
+                            {req.vendorName || '—'}
                           </td>
                           <td className="py-3.5 px-space-sm text-body-sm text-on-surface-variant whitespace-nowrap">
-                            {formatDisplayDate(req.neededByDate)}
+                            {req.neededBy ? formatDisplayDate(req.neededBy) : '—'}
                           </td>
                           <td className="py-3.5 px-space-sm text-right whitespace-nowrap">
                             <div className="text-title-md text-on-surface tabular-nums">
@@ -811,14 +697,13 @@ function RequisitionsListingContent() {
         </div>
       )}
 
-      {/* Mandatory Rejection Reason Modal */}
       <ActionReasonModal
         open={Boolean(rejectTarget)}
         onClose={() => setRejectTarget(null)}
         title={`Reject ${rejectTarget?.requisitionNumber ?? ''}`}
-        subtitle="Provide a mandatory rejection reason that will be recorded in the audit log and sent to the requester."
+        subtitle="Provide a mandatory rejection reason that will be recorded in the audit log."
         label="Rejection Reason"
-        placeholder="e.g., Exceeds Q2 department hardware budget cap or missing competitive vendor quote."
+        placeholder="e.g., Exceeds department budget cap."
         confirmLabel="Confirm Rejection"
         confirmVariant="danger"
         submitting={Boolean(actionBusyId)}

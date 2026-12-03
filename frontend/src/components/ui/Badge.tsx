@@ -1,7 +1,5 @@
 import type {
-  AlertSeverity,
-  AlertStatus,
-  PurchaseOrderStatus,
+  OverdueAlertStatus,
   RequisitionPriority,
   RequisitionStatus,
   UserRole,
@@ -20,13 +18,9 @@ export function StatusBadge({
       wrapper: 'bg-surface-container-high text-on-surface-variant',
       dot: 'bg-outline',
     },
-    PENDING_APPROVAL: {
+    SUBMITTED: {
       wrapper: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
       dot: 'bg-tertiary',
-    },
-    CHANGES_REQUESTED: {
-      wrapper: 'bg-secondary-container text-on-secondary-fixed-variant',
-      dot: 'bg-secondary',
     },
     APPROVED: {
       wrapper: 'bg-primary-fixed text-on-primary-fixed-variant',
@@ -40,17 +34,9 @@ export function StatusBadge({
       wrapper: 'bg-secondary-container text-on-secondary-fixed',
       dot: 'bg-primary-container',
     },
-    PARTIALLY_RECEIVED: {
-      wrapper: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
-      dot: 'bg-tertiary-container',
-    },
     RECEIVED: {
       wrapper: 'bg-primary-fixed text-on-primary-fixed',
       dot: 'bg-primary',
-    },
-    CANCELLED: {
-      wrapper: 'bg-surface-container text-on-surface-variant',
-      dot: 'bg-outline',
     },
   };
 
@@ -70,30 +56,33 @@ export function StatusBadge({
 }
 
 export function PriorityBadge({ priority }: { priority: RequisitionPriority }) {
-  const styles: Record<RequisitionPriority, { wrapper: string; dot: string; label: string }> = {
-    OVERDUE: {
+  const styles: Record<
+    RequisitionPriority,
+    { wrapper: string; dot: string; label: string }
+  > = {
+    URGENT: {
       wrapper: 'bg-error-container text-on-error-container',
       dot: 'bg-error',
-      label: 'Overdue',
-    },
-    URGENT: {
-      wrapper: 'bg-tertiary-fixed text-on-tertiary-fixed',
-      dot: 'bg-tertiary',
       label: 'Urgent',
     },
     HIGH: {
-      wrapper: 'bg-primary-fixed text-on-primary-fixed',
-      dot: 'bg-primary',
+      wrapper: 'bg-tertiary-fixed text-on-tertiary-fixed',
+      dot: 'bg-tertiary',
       label: 'High',
     },
-    STANDARD: {
+    MEDIUM: {
+      wrapper: 'bg-primary-fixed text-on-primary-fixed',
+      dot: 'bg-primary',
+      label: 'Medium',
+    },
+    LOW: {
       wrapper: 'bg-secondary-container text-on-secondary-container',
       dot: 'bg-secondary',
-      label: 'Standard',
+      label: 'Low',
     },
   };
 
-  const style = styles[priority] ?? styles.STANDARD;
+  const style = styles[priority] ?? styles.MEDIUM;
 
   return (
     <span
@@ -108,20 +97,35 @@ export function PriorityBadge({ priority }: { priority: RequisitionPriority }) {
   );
 }
 
-export function AlertSeverityBadge({ severity }: { severity: AlertSeverity }) {
-  const isCriticalOrHigh = severity === 'CRITICAL' || severity === 'HIGH';
+export function AlertStatusBadge({ status }: { status: OverdueAlertStatus }) {
+  const isActive = status === 'ACTIVE';
+  return (
+    <span
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm whitespace-nowrap ${
+        isActive
+          ? 'bg-error-container/70 text-on-error-container'
+          : 'bg-secondary-container text-on-secondary-fixed-variant'
+      }`}
+    >
+      {isActive ? 'Active' : 'Dismissed'}
+    </span>
+  );
+}
 
+export function AlertSeverityBadge({ severity }: { severity: string }) {
+  const isHigh =
+    severity === 'URGENT' || severity === 'CRITICAL' || severity === 'HIGH';
   return (
     <span
       className={`inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full text-label-sm shrink-0 whitespace-nowrap ${
-        isCriticalOrHigh
+        isHigh
           ? 'bg-error-container text-on-error-container'
           : 'bg-tertiary-fixed text-on-tertiary-fixed-variant'
       }`}
     >
       <span
         className={`w-1.5 h-1.5 rounded-full ${
-          isCriticalOrHigh ? 'bg-error' : 'bg-tertiary'
+          isHigh ? 'bg-error' : 'bg-tertiary'
         }`}
         aria-hidden="true"
       />
@@ -130,66 +134,11 @@ export function AlertSeverityBadge({ severity }: { severity: AlertSeverity }) {
   );
 }
 
-export function AlertStatusBadge({ status }: { status: AlertStatus }) {
-  const map: Record<AlertStatus, { label: string; className: string }> = {
-    OPEN: {
-      label: 'Open',
-      className: 'bg-error-container/70 text-on-error-container',
-    },
-    ACKNOWLEDGED: {
-      label: 'Acknowledged',
-      className: 'bg-secondary-container text-on-secondary-fixed-variant',
-    },
-    RESOLVED: {
-      label: 'Resolved',
-      className: 'bg-primary-fixed text-on-primary-fixed-variant',
-    },
-  };
-  const item = map[status];
+export function PurchaseOrderStatusBadge({ status }: { status: string }) {
   return (
-    <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-label-sm whitespace-nowrap ${item.className}`}
-    >
-      {item.label}
-    </span>
-  );
-}
-
-export function PurchaseOrderStatusBadge({
-  status,
-}: {
-  status: PurchaseOrderStatus;
-}) {
-  const map: Record<
-    PurchaseOrderStatus,
-    { label: string; wrapper: string; dot: string }
-  > = {
-    AWAITING_DELIVERY: {
-      label: 'Awaiting Delivery',
-      wrapper: 'bg-secondary-container text-on-secondary-container',
-      dot: 'bg-primary',
-    },
-    PARTIALLY_RECEIVED: {
-      label: 'Partially Received',
-      wrapper: 'bg-tertiary-fixed text-on-tertiary-fixed-variant',
-      dot: 'bg-tertiary',
-    },
-    COMPLETED: {
-      label: 'Completed',
-      wrapper: 'bg-primary-fixed text-on-primary-fixed-variant',
-      dot: 'bg-primary',
-    },
-  };
-  const item = map[status];
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full text-label-md whitespace-nowrap ${item.wrapper}`}
-    >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${item.dot}`}
-        aria-hidden="true"
-      />
-      {item.label}
+    <span className="inline-flex items-center gap-1.5 px-space-sm py-space-xs rounded-full text-label-md whitespace-nowrap bg-secondary-container text-on-secondary-container">
+      <span className="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true" />
+      {status}
     </span>
   );
 }

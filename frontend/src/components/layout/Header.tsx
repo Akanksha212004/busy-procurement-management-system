@@ -13,9 +13,9 @@ import { useAuth } from '@/src/context/AuthContext';
 import { alertsService, getErrorMessage } from '@/src/services/api';
 import type { OverdueAlert } from '@/src/types';
 import {
-  AlertSeverityBadge,
   Button,
   Icon,
+  PriorityBadge,
   RoleBadge,
   UserAvatar,
 } from '@/src/components/ui';
@@ -23,6 +23,13 @@ import { formatCurrency } from '@/src/lib/format';
 
 export interface HeaderProps {
   onOpenMobileMenu?: () => void;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function Header({ onOpenMobileMenu }: HeaderProps) {
@@ -48,7 +55,10 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
     setAlertsLoading(true);
     setAlertsError(null);
     try {
-      const response = await alertsService.list({ status: 'OPEN', pageSize: 5 });
+      const response = await alertsService.list({
+        status: 'active',
+        pageSize: 5,
+      });
       setAlerts(response.data.items);
     } catch (err) {
       setAlerts([]);
@@ -140,11 +150,10 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-space-xs sm:gap-space-md shrink-0">
-        {/* Authenticated Role Badge or Sign In Link */}
         {isAuthenticated && user ? (
           <div className="flex items-center gap-space-xs">
             <RoleBadge role={user.role} />
-            {user.role === 'APPROVER' && user.approvalLimit !== undefined && (
+            {user.role === 'APPROVER' && user.approvalLimit != null && (
               <span className="hidden xl:inline-flex items-center px-space-sm py-space-xs rounded-full bg-surface-container-low text-on-surface-variant text-label-sm tabular-nums whitespace-nowrap">
                 Limit: {formatCurrency(user.approvalLimit)}
               </span>
@@ -159,7 +168,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </Link>
         )}
 
-        {/* Notifications Popover (Live API backed) */}
+        {/* Notifications Popover */}
         <div className="relative" ref={notifRef}>
           <button
             type="button"
@@ -221,38 +230,34 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
                 ) : alerts.length === 0 ? (
                   <div className="p-space-lg text-center">
                     <p className="text-body-sm text-on-surface-variant">
-                      No open overdue alerts.
+                      No active overdue alerts.
                     </p>
                   </div>
                 ) : (
                   <div className="divide-y divide-surface-container">
-                    {alerts.map((alert) => {
-                      const targetHref =
-                        alert.referenceType === 'PURCHASE_ORDER'
-                          ? `/receiving?po=${encodeURIComponent(alert.referenceId)}`
-                          : `/requisitions/${encodeURIComponent(alert.referenceId)}`;
-                      return (
-                        <Link
-                          key={alert.id}
-                          href={targetHref}
-                          onClick={() => setNotificationsOpen(false)}
-                          className="block px-space-md py-space-sm hover:bg-surface-container-low transition-colors"
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <AlertSeverityBadge severity={alert.severity} />
-                            <span className="text-label-sm text-primary">
-                              {alert.referenceNumber}
-                            </span>
-                          </div>
-                          <p className="text-label-lg text-on-surface truncate">
-                            {alert.title}
-                          </p>
-                          <p className="text-body-sm text-on-surface-variant truncate">
-                            {alert.description}
-                          </p>
-                        </Link>
-                      );
-                    })}
+                    {alerts.map((alert) => (
+                      <Link
+                        key={alert.requisitionId}
+                        href={`/requisitions/${encodeURIComponent(
+                          alert.requisitionId
+                        )}`}
+                        onClick={() => setNotificationsOpen(false)}
+                        className="block px-space-md py-space-sm hover:bg-surface-container-low transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <PriorityBadge priority={alert.priority} />
+                          <span className="text-label-sm text-primary">
+                            {alert.requisitionNumber}
+                          </span>
+                        </div>
+                        <p className="text-label-lg text-on-surface truncate">
+                          {alert.title}
+                        </p>
+                        <p className="text-body-sm text-on-surface-variant truncate">
+                          {alert.vendorName} • {alert.daysOverdue}d overdue
+                        </p>
+                      </Link>
+                    ))}
                   </div>
                 )}
               </div>
@@ -274,9 +279,8 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           >
             {isAuthenticated && user ? (
               <UserAvatar
-                src={user.avatarUrl}
                 name={user.name}
-                initials={user.initials}
+                initials={getInitials(user.name)}
                 size="md"
               />
             ) : (

@@ -1,24 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  LINE_ITEM_CATEGORIES,
   requisitionFormSchema,
   type RequisitionFormValues,
 } from '@/src/schemas';
 import { getErrorMessage, requisitionsService } from '@/src/services/api';
 import type {
-  CreateRequisitionPayload,
-  Department,
   Requisition,
-  Vendor,
+  RequisitionPriority,
+  RequisitionWritePayload,
 } from '@/src/types';
 import {
-  BackendConnectionBanner,
   Button,
   FormField,
   Icon,
@@ -31,7 +28,12 @@ import {
 import { formatCurrency } from '@/src/lib/format';
 import { toDateInputValue } from '@/src/lib/dates';
 
-const ESTIMATED_TAX_RATE = 0.0825;
+const PRIORITY_OPTIONS: Array<{ value: RequisitionPriority; label: string }> = [
+  { value: 'LOW', label: 'Low' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'URGENT', label: 'Urgent' },
+];
 
 export interface RequisitionFormProps {
   mode: 'create' | 'edit';
@@ -45,63 +47,39 @@ export function RequisitionForm({
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [vendors, setVendors] = useState<Vendor[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [submitAction, setSubmitAction] = useState<'DRAFT' | 'SUBMIT' | null>(
     null
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const loadCatalogs = useCallback(async () => {
-    setCatalogLoading(true);
-    setCatalogError(null);
-    try {
-      const [vendorsRes, deptsRes] = await Promise.all([
-        requisitionsService.listVendors(),
-        requisitionsService.listDepartments(),
-      ]);
-      setVendors(vendorsRes.data);
-      setDepartments(deptsRes.data);
-    } catch (err) {
-      setVendors([]);
-      setDepartments([]);
-      setCatalogError(getErrorMessage(err));
-    } finally {
-      setCatalogLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadCatalogs();
-  }, [loadCatalogs]);
-
   const defaultValues = useMemo<RequisitionFormValues>(() => {
     if (mode === 'edit' && existingRequisition) {
+      const existingLines = existingRequisition.lineItems ?? [];
       return {
         title: existingRequisition.title,
-        vendorId: existingRequisition.vendorId,
-        neededByDate: toDateInputValue(existingRequisition.neededByDate),
-        departmentId: existingRequisition.departmentId,
-        justification: existingRequisition.justification,
+        description: existingRequisition.description ?? '',
+        vendorName: existingRequisition.vendorName ?? '',
+        department: existingRequisition.department ?? '',
+        priority: existingRequisition.priority ?? 'MEDIUM',
+        neededBy: existingRequisition.neededBy
+          ? toDateInputValue(existingRequisition.neededBy)
+          : '',
         lineItems:
-          existingRequisition.lineItems.length > 0
-            ? existingRequisition.lineItems.map((item) => ({
-                sku: item.sku,
-                name: item.name,
+          existingLines.length > 0
+            ? existingLines.map((item) => ({
+                serverId: item.id,
+                itemName: item.itemName,
                 description: item.description ?? '',
-                category: item.category,
                 quantity: item.quantity,
+                unit: item.unit || 'EA',
                 unitPrice: item.unitPrice,
               }))
             : [
                 {
-                  sku: '',
-                  name: '',
+                  itemName: '',
                   description: '',
-                  category: 'IT Hardware',
                   quantity: 1,
+                  unit: 'EA',
                   unitPrice: 0,
                 },
               ],
@@ -109,17 +87,17 @@ export function RequisitionForm({
     }
     return {
       title: '',
-      vendorId: '',
-      neededByDate: '',
-      departmentId: '',
-      justification: '',
+      description: '',
+      vendorName: '',
+      department: '',
+      priority: 'MEDIUM',
+      neededBy: '',
       lineItems: [
         {
-          sku: '',
-          name: '',
+          itemName: '',
           description: '',
-          category: 'IT Hardware',
           quantity: 1,
+          unit: 'EA',
           unitPrice: 0,
         },
       ],
@@ -147,47 +125,35 @@ export function RequisitionForm({
   });
 
   const watchedLineItems = useWatch({ control, name: 'lineItems' });
-  const watchedDeptId = useWatch({ control, name: 'departmentId' });
 
-  const selectedDepartment = useMemo(
-    () => departments.find((d) => d.id === watchedDeptId) ?? null,
-    [departments, watchedDeptId]
-  );
-
-  const totals = useMemo(() => {
-    const subtotal = (watchedLineItems ?? []).reduce((sum, item) => {
+  const totalAmount = useMemo(() => {
+    return (watchedLineItems ?? []).reduce((sum, item) => {
       const qty = Number(item?.quantity) || 0;
       const price = Number(item?.unitPrice) || 0;
       return sum + qty * price;
     }, 0);
-    const estimatedTax = subtotal * ESTIMATED_TAX_RATE;
-    const grandTotal = subtotal + estimatedTax;
-    return { subtotal, estimatedTax, grandTotal };
   }, [watchedLineItems]);
 
-  const submitWithStatus = (targetStatus: 'DRAFT' | 'PENDING_APPROVAL') =>
+  const submitForm = (shouldSubmit: boolean) =>
     handleSubmit(async (values) => {
       setSubmitError(null);
-      setSubmitAction(targetStatus === 'DRAFT' ? 'DRAFT' : 'SUBMIT');
+      setSubmitAction(shouldSubmit ? 'SUBMIT' : 'DRAFT');
 
-      const payload: CreateRequisitionPayload = {
+      const payload: RequisitionWritePayload = {
         title: values.title,
-        vendorId: values.vendorId,
-        neededByDate: values.neededByDate,
-        departmentId: values.departmentId,
-        justification: values.justification,
-        status: targetStatus,
+        description: values.description || undefined,
+        vendorName: values.vendorName || undefined,
+        department: values.department || undefined,
+        priority: values.priority,
+        neededBy: values.neededBy ? values.neededBy : null,
         lineItems: values.lineItems.map((item) => ({
-          sku: item.sku,
-          name: item.name,
-          description: item.description,
-          category: item.category,
+          ...(item.serverId ? { id: item.serverId } : {}),
+          itemName: item.itemName,
+          description: item.description || undefined,
           quantity: Number(item.quantity),
+          unit: item.unit || 'EA',
           unitPrice: Number(item.unitPrice),
         })),
-        subtotal: Number(totals.subtotal.toFixed(2)),
-        estimatedTax: Number(totals.estimatedTax.toFixed(2)),
-        grandTotal: Number(totals.grandTotal.toFixed(2)),
       };
 
       try {
@@ -198,26 +164,20 @@ export function RequisitionForm({
             payload
           );
           saved = updated.data;
-          if (
-            targetStatus === 'PENDING_APPROVAL' &&
-            saved.status !== 'PENDING_APPROVAL'
-          ) {
-            const submitted = await requisitionsService.submitDraft(saved.id);
-            saved = submitted.data;
-          }
         } else {
-          const res =
-            targetStatus === 'DRAFT'
-              ? await requisitionsService.saveDraft(payload)
-              : await requisitionsService.create(payload);
-          saved = res.data;
+          const created = await requisitionsService.create(payload);
+          saved = created.data;
+        }
+
+        if (shouldSubmit && saved.status === 'DRAFT') {
+          const submitted = await requisitionsService.submit(saved.id);
+          saved = submitted.data;
         }
 
         showToast({
-          message:
-            targetStatus === 'DRAFT'
-              ? `Requisition ${saved.requisitionNumber} saved as draft.`
-              : `Requisition ${saved.requisitionNumber} submitted for approval.`,
+          message: shouldSubmit
+            ? `Requisition ${saved.requisitionNumber} submitted for approval.`
+            : `Requisition ${saved.requisitionNumber} saved as draft.`,
           tone: 'success',
         });
         router.push(`/requisitions/${encodeURIComponent(saved.id)}`);
@@ -272,7 +232,7 @@ export function RequisitionForm({
             variant="surface"
             icon="save"
             disabled={submitAction !== null}
-            onClick={() => void submitWithStatus('DRAFT')()}
+            onClick={() => void submitForm(false)()}
           >
             {submitAction === 'DRAFT' ? 'Saving...' : 'Save as Draft'}
           </Button>
@@ -280,7 +240,7 @@ export function RequisitionForm({
             variant="primary-container"
             icon="send"
             disabled={submitAction !== null}
-            onClick={() => void submitWithStatus('PENDING_APPROVAL')()}
+            onClick={() => void submitForm(true)()}
           >
             {submitAction === 'SUBMIT'
               ? 'Submitting...'
@@ -288,14 +248,6 @@ export function RequisitionForm({
           </Button>
         </div>
       </div>
-
-      {catalogError && (
-        <BackendConnectionBanner
-          message={`Vendor and department catalogs could not be loaded: ${catalogError}`}
-          onRetry={() => void loadCatalogs()}
-          retrying={catalogLoading}
-        />
-      )}
 
       {submitError && (
         <div
@@ -350,134 +302,74 @@ export function RequisitionForm({
           </FormField>
 
           <FormField
-            label="Preferred Vendor"
+            label="Vendor Name"
             htmlFor="req-vendor"
-            required
-            error={errors.vendorId?.message}
-            hint={
-              vendors.length === 0 && !catalogLoading
-                ? 'Vendor catalog unavailable; enter a vendor ID or retry loading.'
-                : undefined
-            }
+            error={errors.vendorName?.message}
             className="md:col-span-6"
           >
-            {vendors.length > 0 ? (
-              <SelectInput
-                id="req-vendor"
-                placeholderOption="Select preferred vendor..."
-                hasError={Boolean(errors.vendorId)}
-                options={vendors.map((v) => ({
-                  value: v.id,
-                  label: `${v.name} (${v.code})`,
-                }))}
-                {...register('vendorId')}
-              />
-            ) : (
-              <TextInput
-                id="req-vendor"
-                placeholder={
-                  catalogLoading
-                    ? 'Loading vendors from backend...'
-                    : 'Enter vendor code or ID (e.g., VND-1042)'
-                }
-                disabled={catalogLoading}
-                hasError={Boolean(errors.vendorId)}
-                {...register('vendorId')}
-              />
-            )}
+            <TextInput
+              id="req-vendor"
+              placeholder="e.g., Acme Hardware Supply"
+              hasError={Boolean(errors.vendorName)}
+              {...register('vendorName')}
+            />
+          </FormField>
+
+          <FormField
+            label="Department"
+            htmlFor="req-dept"
+            error={errors.department?.message}
+            className="md:col-span-4"
+          >
+            <TextInput
+              id="req-dept"
+              placeholder="e.g., Engineering"
+              hasError={Boolean(errors.department)}
+              {...register('department')}
+            />
+          </FormField>
+
+          <FormField
+            label="Priority"
+            htmlFor="req-priority"
+            required
+            error={errors.priority?.message}
+            className="md:col-span-4"
+          >
+            <SelectInput
+              id="req-priority"
+              hasError={Boolean(errors.priority)}
+              options={PRIORITY_OPTIONS}
+              {...register('priority')}
+            />
           </FormField>
 
           <FormField
             label="Needed-By Date"
             htmlFor="req-date"
-            required
-            error={errors.neededByDate?.message}
+            error={errors.neededBy?.message}
             className="md:col-span-4"
           >
             <TextInput
               id="req-date"
               type="date"
-              hasError={Boolean(errors.neededByDate)}
-              {...register('neededByDate')}
+              hasError={Boolean(errors.neededBy)}
+              {...register('neededBy')}
             />
           </FormField>
 
           <FormField
-            label="Department / Cost Center"
-            htmlFor="req-dept"
-            required
-            error={errors.departmentId?.message}
-            className="md:col-span-4"
-          >
-            {departments.length > 0 ? (
-              <SelectInput
-                id="req-dept"
-                placeholderOption="Select department / cost center..."
-                hasError={Boolean(errors.departmentId)}
-                options={departments.map((d) => ({
-                  value: d.id,
-                  label: `${d.name} (${d.code})`,
-                }))}
-                {...register('departmentId')}
-              />
-            ) : (
-              <TextInput
-                id="req-dept"
-                placeholder={
-                  catalogLoading
-                    ? 'Loading departments...'
-                    : 'Enter department / cost center ID'
-                }
-                disabled={catalogLoading}
-                hasError={Boolean(errors.departmentId)}
-                {...register('departmentId')}
-              />
-            )}
-          </FormField>
-
-          {/* Budget Utilization Indicator */}
-          <div className="md:col-span-4 flex flex-col justify-end">
-            <div className="h-10 px-space-md rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm">
-              <span className="text-label-sm text-on-surface-variant uppercase truncate">
-                {selectedDepartment
-                  ? `${selectedDepartment.code} ${selectedDepartment.fiscalQuarter} Budget`
-                  : 'Cost Center Budget'}
-              </span>
-              {selectedDepartment ? (
-                <div className="flex items-center gap-space-sm shrink-0">
-                  <div className="w-20 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-                    <div
-                      className="h-full bg-primary-container rounded-full"
-                      style={{
-                        width: `${Math.min(100, selectedDepartment.budgetUtilizationPct)}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-label-md text-on-surface tabular-nums">
-                    {selectedDepartment.budgetUtilizationPct}%
-                  </span>
-                </div>
-              ) : (
-                <span className="text-label-sm text-outline whitespace-nowrap">
-                  Select cost center
-                </span>
-              )}
-            </div>
-          </div>
-
-          <FormField
             label="Description / Business Justification"
             htmlFor="req-desc"
-            required
-            error={errors.justification?.message}
+            error={errors.description?.message}
             className="md:col-span-12"
           >
             <TextareaInput
               id="req-desc"
               rows={3}
               placeholder="Provide context on business need, project alignment, or urgency..."
-              hasError={Boolean(errors.justification)}
-              {...register('justification')}
+              hasError={Boolean(errors.description)}
+              {...register('description')}
             />
           </FormField>
         </div>
@@ -500,11 +392,10 @@ export function RequisitionForm({
             icon="add"
             onClick={() =>
               append({
-                sku: '',
-                name: '',
+                itemName: '',
                 description: '',
-                category: 'IT Hardware',
                 quantity: 1,
+                unit: 'EA',
                 unitPrice: 0,
               })
             }
@@ -524,10 +415,10 @@ export function RequisitionForm({
             <thead>
               <tr className="bg-surface-container-low">
                 <th className="py-space-sm px-space-md text-label-sm text-on-surface-variant uppercase">
-                  Item Name &amp; SKU *
+                  Item Name &amp; Notes *
                 </th>
-                <th className="py-space-sm px-space-md text-label-sm text-on-surface-variant uppercase w-44">
-                  Category
+                <th className="py-space-sm px-space-md text-label-sm text-on-surface-variant uppercase w-28">
+                  Unit
                 </th>
                 <th className="py-space-sm px-space-md text-label-sm text-on-surface-variant uppercase w-28">
                   Quantity
@@ -563,47 +454,48 @@ export function RequisitionForm({
                           placeholder="Enter item name..."
                           aria-label={`Line item ${index + 1} name`}
                           className="text-title-md text-on-surface bg-surface-container-low/60 focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 rounded-lg px-space-sm py-1.5"
-                          {...register(`lineItems.${index}.name`)}
+                          {...register(`lineItems.${index}.itemName`)}
                         />
-                        {rowErrors?.name && (
+                        {rowErrors?.itemName && (
                           <span className="text-label-sm text-error">
-                            {rowErrors.name.message}
+                            {rowErrors.itemName.message}
                           </span>
                         )}
                         <input
                           type="text"
-                          placeholder="SKU (e.g. DL-U2723QE)"
-                          aria-label={`Line item ${index + 1} SKU`}
+                          placeholder="Optional item notes / specs..."
+                          aria-label={`Line item ${index + 1} description`}
                           className="text-label-sm text-on-surface-variant bg-transparent focus:outline-none focus:bg-surface-container-low rounded-lg px-space-sm py-1"
-                          {...register(`lineItems.${index}.sku`)}
+                          {...register(`lineItems.${index}.description`)}
                         />
-                        {rowErrors?.sku && (
+                        {rowErrors?.description && (
                           <span className="text-label-sm text-error">
-                            {rowErrors.sku.message}
+                            {rowErrors.description.message}
                           </span>
                         )}
                       </div>
                     </td>
 
                     <td className="py-space-sm px-space-md">
-                      <select
-                        aria-label={`Line item ${index + 1} category`}
-                        className="w-full h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 cursor-pointer"
-                        {...register(`lineItems.${index}.category`)}
-                      >
-                        {LINE_ITEM_CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
+                      <input
+                        type="text"
+                        placeholder="EA"
+                        aria-label={`Line item ${index + 1} unit`}
+                        className="w-20 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface text-body-sm focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
+                        {...register(`lineItems.${index}.unit`)}
+                      />
+                      {rowErrors?.unit && (
+                        <span className="block text-label-sm text-error mt-1">
+                          {rowErrors.unit.message}
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-space-sm px-space-md">
                       <input
                         type="number"
-                        min={1}
-                        step={1}
+                        min={0.001}
+                        step="any"
                         aria-label={`Line item ${index + 1} quantity`}
                         className="w-20 h-9 px-space-sm rounded-xl bg-surface-container-low text-on-surface text-body-md tabular-nums focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/20"
                         {...register(`lineItems.${index}.quantity`, {
@@ -663,34 +555,15 @@ export function RequisitionForm({
           <div className="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-surface-container-low text-on-surface-variant text-body-sm">
             <Icon name="verified_user" className="text-lg text-primary" />
             <span>
-              Approval routing and threshold limits are enforced by your
-              organization&apos;s procurement policy upon submission.
+              Line totals and approval thresholds are validated by the server
+              upon submission.
             </span>
           </div>
-          <div className="w-full md:w-80 bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-body-md text-on-surface-variant">
-                Subtotal
-              </span>
-              <span className="text-title-md text-on-surface tabular-nums">
-                {formatCurrency(totals.subtotal)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-body-md text-on-surface-variant">
-                Estimated Tax (8.25%)
-              </span>
-              <span className="text-title-md text-on-surface tabular-nums">
-                {formatCurrency(totals.estimatedTax)}
-              </span>
-            </div>
-            <div className="h-px bg-surface-container-high my-space-xs" />
-            <div className="flex items-center justify-between">
-              <span className="text-title-lg text-on-surface">Grand Total</span>
-              <span className="text-headline-md text-primary tabular-nums">
-                {formatCurrency(totals.grandTotal)}
-              </span>
-            </div>
+          <div className="w-full md:w-80 bg-surface-container-low rounded-xl p-space-md flex items-center justify-between">
+            <span className="text-title-lg text-on-surface">Total Amount</span>
+            <span className="text-headline-md text-primary tabular-nums">
+              {formatCurrency(totalAmount)}
+            </span>
           </div>
         </div>
       </section>

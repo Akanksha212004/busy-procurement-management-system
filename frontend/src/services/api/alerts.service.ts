@@ -1,34 +1,20 @@
 import type {
-  AcknowledgeAlertPayload,
-  AlertFilterParams,
-  AlertsListResponse,
-  AlertsSummary,
   ApiResponse,
+  DismissOverdueAlertPayload,
   OverdueAlert,
-  SendReminderPayload,
+  OverdueAlertPage,
+  OverdueAlertsQuery,
 } from '@/src/types';
 import { apiClient } from './client';
 import { API_ENDPOINTS } from './config';
 
 export const alertsService = {
-  list(params?: AlertFilterParams): Promise<ApiResponse<AlertsListResponse>> {
-    return apiClient.get<ApiResponse<AlertsListResponse>>(
+  list(params?: OverdueAlertsQuery): Promise<ApiResponse<OverdueAlertPage>> {
+    return apiClient.get<ApiResponse<OverdueAlertPage>>(
       API_ENDPOINTS.alerts.list,
       {
         params: {
-          search: params?.search,
-          severity:
-            params?.severity && params.severity !== 'ALL'
-              ? params.severity
-              : undefined,
-          category:
-            params?.category && params.category !== 'ALL'
-              ? params.category
-              : undefined,
-          status:
-            params?.status && params.status !== 'ALL'
-              ? params.status
-              : undefined,
+          status: params?.status,
           page: params?.page,
           pageSize: params?.pageSize,
         },
@@ -36,47 +22,13 @@ export const alertsService = {
     );
   },
 
-  getSummary(): Promise<ApiResponse<AlertsSummary>> {
-    return apiClient.get<ApiResponse<AlertsSummary>>(
-      API_ENDPOINTS.alerts.summary
-    );
-  },
-
-  acknowledge(
-    id: string,
-    payload?: AcknowledgeAlertPayload
+  dismiss(
+    requisitionId: string,
+    payload: DismissOverdueAlertPayload = {}
   ): Promise<ApiResponse<OverdueAlert>> {
     return apiClient.post<ApiResponse<OverdueAlert>>(
-      API_ENDPOINTS.alerts.acknowledge(id),
+      API_ENDPOINTS.alerts.dismiss(requisitionId),
       payload
     );
-  },
-
-  sendReminder(
-    id: string,
-    payload?: SendReminderPayload
-  ): Promise<ApiResponse<{ sent: boolean; sentAt: string }>> {
-    return apiClient.post<ApiResponse<{ sent: boolean; sentAt: string }>>(
-      API_ENDPOINTS.alerts.remind(id),
-      payload
-    );
-  },
-
-  exportCsv(params?: AlertFilterParams): Promise<Blob> {
-    return apiClient.downloadBlob(API_ENDPOINTS.alerts.exportCsv, {
-      params: {
-        search: params?.search,
-        severity:
-          params?.severity && params.severity !== 'ALL'
-            ? params.severity
-            : undefined,
-        category:
-          params?.category && params.category !== 'ALL'
-            ? params.category
-            : undefined,
-        status:
-          params?.status && params.status !== 'ALL' ? params.status : undefined,
-      },
-    });
   },
 };

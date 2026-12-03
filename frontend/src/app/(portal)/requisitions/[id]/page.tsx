@@ -1,36 +1,30 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/src/context/AuthContext';
-import { commentSchema, type CommentFormValues } from '@/src/schemas';
 import { getErrorMessage, requisitionsService } from '@/src/services/api';
-import type { Requisition } from '@/src/types';
+import type { AuditEvent, Requisition } from '@/src/types';
 import {
   ActionReasonModal,
   Button,
   ErrorState,
   Icon,
   LoadingTableSkeleton,
+  PriorityBadge,
   StatusBadge,
-  TextareaInput,
   useToast,
 } from '@/src/components/ui';
 import { formatCurrency } from '@/src/lib/format';
 import { formatDateTime, formatDisplayDate } from '@/src/lib/dates';
 import {
   canApproveOrReject,
-  canCancelRequisition,
   canEditRequisition,
   canReceiveGoods,
   canSubmitRequisition,
   REQUISITION_STATUS_LABELS,
 } from '@/src/lib/requisitionStatus';
-
-type ReasonActionType = 'REJECT' | 'REQUEST_CHANGES' | 'CANCEL' | null;
 
 export default function RequisitionDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -39,26 +33,27 @@ export default function RequisitionDetailsPage() {
   const { showToast } = useToast();
 
   const [requisition, setRequisition] = useState<Requisition | null>(null);
+  const [history, setHistory] = useState<AuditEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [reasonModal, setReasonModal] = useState<ReasonActionType>(null);
-
-  const commentForm = useForm<CommentFormValues>({
-    resolver: zodResolver(commentSchema),
-    defaultValues: { body: '' },
-  });
+  const [rejectModalOpen, setRejectModalOpen] = useState(false);
 
   const loadRequisition = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     setError(null);
     try {
-      const response = await requisitionsService.getById(id);
-      setRequisition(response.data);
+      const [reqRes, histRes] = await Promise.all([
+        requisitionsService.get(id),
+        requisitionsService.history(id).catch(() => null),
+      ]);
+      setRequisition(reqRes.data);
+      setHistory(histRes?.data.items ?? []);
     } catch (err) {
       setRequisition(null);
+      setHistory([]);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
@@ -86,6 +81,7 @@ export default function RequisitionDetailsPage() {
         message: `${requisition.requisitionNumber} approved.`,
         tone: 'success',
       });
+      void loadRequisition();
     } catch (err) {
       showToast({ message: getErrorMessage(err), tone: 'error' });
     } finally {
@@ -97,12 +93,13 @@ export default function RequisitionDetailsPage() {
     if (!requisition) return;
     setBusyAction('SUBMIT');
     try {
-      const res = await requisitionsService.submitDraft(requisition.id);
+      const res = await requisitionsService.submit(requisition.id);
       setRequisition(res.data);
       showToast({
         message: `${requisition.requisitionNumber} submitted for approval.`,
         tone: 'success',
       });
+      void loadRequisition();
     } catch (err) {
       showToast({ message: getErrorMessage(err), tone: 'error' });
     } finally {
@@ -110,27 +107,18 @@ export default function RequisitionDetailsPage() {
     }
   };
 
-  const handleReasonConfirm = async (reason: string) => {
-    if (!requisition || !reasonModal) return;
-    setBusyAction(reasonModal);
+  const handleArchiveToggle = async () => {
+    if (!requisition) return;
+    setBusyAction('ARCHIVE');
     try {
-      let res;
-      if (reasonModal === 'REJECT') {
-        res = await requisitionsService.reject(requisition.id, reason);
-      } else if (reasonModal === 'REQUEST_CHANGES') {
-        res = await requisitionsService.requestChanges(requisition.id, reason);
-      } else {
-        res = await requisitionsService.cancel(requisition.id, reason);
-      }
+      const res = requisition.isArchived
+        ? await requisitionsService.restore(requisition.id)
+        : await requisitionsService.archive(requisition.id);
       setRequisition(res.data);
-      setReasonModal(null);
       showToast({
-        message:
-          reasonModal === 'REJECT'
-            ? `${requisition.requisitionNumber} rejected.`
-            : reasonModal === 'REQUEST_CHANGES'
-              ? `Changes requested on ${requisition.requisitionNumber}.`
-              : `${requisition.requisitionNumber} cancelled.`,
+        message: requisition.isArchived
+          ? `${requisition.requisitionNumber} restored.`
+          : `${requisition.requisitionNumber} archived.`,
         tone: 'info',
       });
     } catch (err) {
@@ -140,22 +128,24 @@ export default function RequisitionDetailsPage() {
     }
   };
 
-  const onPostComment = commentForm.handleSubmit(async (values) => {
+  const handleRejectConfirm = async (reason: string) => {
     if (!requisition) return;
+    setBusyAction('REJECT');
     try {
-      const res = await requisitionsService.addComment(
-        requisition.id,
-        values.body
-      );
-      setRequisition((prev) =>
-        prev ? { ...prev, comments: [...prev.comments, res.data] } : prev
-      );
-      commentForm.reset({ body: '' });
-      showToast({ message: 'Comment posted.', tone: 'success' });
+      const res = await requisitionsService.reject(requisition.id, reason);
+      setRequisition(res.data);
+      setRejectModalOpen(false);
+      showToast({
+        message: `${requisition.requisitionNumber} rejected.`,
+        tone: 'info',
+      });
+      void loadRequisition();
     } catch (err) {
       showToast({ message: getErrorMessage(err), tone: 'error' });
+    } finally {
+      setBusyAction(null);
     }
-  });
+  };
 
   if (loading) {
     return (
@@ -187,6 +177,7 @@ export default function RequisitionDetailsPage() {
     );
   }
 
+  const lineItems = requisition.lineItems ?? [];
   const exceedsApprovalLimit =
     isApprover &&
     canApproveOrReject(requisition.status) &&
@@ -209,7 +200,7 @@ export default function RequisitionDetailsPage() {
               {requisition.requisitionNumber}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-space-md">
+          <div className="flex flex-wrap items-center gap-space-sm">
             <h1 className="text-headline-md text-on-surface truncate">
               {requisition.title}
             </h1>
@@ -217,6 +208,7 @@ export default function RequisitionDetailsPage() {
               status={requisition.status}
               labelOverride={REQUISITION_STATUS_LABELS[requisition.status]}
             />
+            <PriorityBadge priority={requisition.priority} />
           </div>
         </div>
 
@@ -228,17 +220,9 @@ export default function RequisitionDetailsPage() {
                 variant="danger"
                 icon="close"
                 disabled={busyAction !== null}
-                onClick={() => setReasonModal('REJECT')}
+                onClick={() => setRejectModalOpen(true)}
               >
                 Reject
-              </Button>
-              <Button
-                variant="subtle"
-                icon="edit_note"
-                disabled={busyAction !== null}
-                onClick={() => setReasonModal('REQUEST_CHANGES')}
-              >
-                Request Changes
               </Button>
               <Button
                 variant="primary"
@@ -285,24 +269,20 @@ export default function RequisitionDetailsPage() {
             </Button>
           )}
 
-          {isRequester && canCancelRequisition(requisition.status) && (
+          {isRequester && requisition.status === 'DRAFT' && (
             <Button
-              variant="danger"
-              icon="block"
+              variant="subtle"
+              icon={requisition.isArchived ? 'unarchive' : 'archive'}
               disabled={busyAction !== null}
-              onClick={() => setReasonModal('CANCEL')}
+              onClick={() => void handleArchiveToggle()}
             >
-              Cancel
+              {requisition.isArchived ? 'Restore' : 'Archive'}
             </Button>
           )}
 
           {canReceiveGoods(requisition.status) && (
             <Link
-              href={
-                requisition.purchaseOrderId
-                  ? `/receiving?po=${encodeURIComponent(requisition.purchaseOrderId)}`
-                  : '/receiving'
-              }
+              href={`/receiving?id=${encodeURIComponent(requisition.id)}`}
               className="inline-flex items-center gap-1.5 px-space-md py-space-sm rounded-xl bg-secondary-container text-on-secondary-fixed text-label-lg hover:bg-primary-fixed transition-colors whitespace-nowrap"
             >
               <Icon name="inventory_2" className="text-lg" />
@@ -325,30 +305,32 @@ export default function RequisitionDetailsPage() {
               This requisition totals{' '}
               <strong>{formatCurrency(requisition.totalAmount)}</strong>, which
               exceeds your configured approval authority of{' '}
-              <strong>{formatCurrency(user?.approvalLimit ?? 0)}</strong>. You
-              may request changes, reject with a reason, or escalate to a higher
-              approver tier.
+              <strong>{formatCurrency(user?.approvalLimit ?? 0)}</strong>.
             </p>
           </div>
         </div>
       )}
 
-      {/* Rejection or Changes Requested Banner */}
-      {requisition.rejectionReason && (
-        <div className="bg-error-container/70 text-on-error-container px-space-lg py-space-md rounded-xl flex items-start gap-space-sm">
-          <Icon name="cancel" className="text-xl shrink-0 mt-0.5" />
+      {/* Decision Comment Banner */}
+      {requisition.decisionComment && (
+        <div
+          className={`px-space-lg py-space-md rounded-xl flex items-start gap-space-sm ${
+            requisition.status === 'REJECTED'
+              ? 'bg-error-container/70 text-on-error-container'
+              : 'bg-primary-fixed/60 text-on-primary-fixed'
+          }`}
+        >
+          <Icon
+            name={requisition.status === 'REJECTED' ? 'cancel' : 'verified'}
+            className="text-xl shrink-0 mt-0.5"
+          />
           <div className="text-body-sm">
-            <p className="font-semibold">Rejection Reason</p>
-            <p>{requisition.rejectionReason}</p>
-          </div>
-        </div>
-      )}
-      {requisition.changesRequestedNote && (
-        <div className="bg-tertiary-fixed text-on-tertiary-fixed px-space-lg py-space-md rounded-xl flex items-start gap-space-sm">
-          <Icon name="edit_note" className="text-xl shrink-0 mt-0.5" />
-          <div className="text-body-sm">
-            <p className="font-semibold">Changes Requested by Approver</p>
-            <p>{requisition.changesRequestedNote}</p>
+            <p className="font-semibold">
+              {requisition.status === 'REJECTED'
+                ? 'Rejection Reason'
+                : 'Approver Comment'}
+            </p>
+            <p>{requisition.decisionComment}</p>
           </div>
         </div>
       )}
@@ -357,24 +339,17 @@ export default function RequisitionDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
         {/* Left 8 cols */}
         <div className="lg:col-span-8 flex flex-col gap-space-lg min-w-0">
-          {/* Requisition Summary Card */}
+          {/* Summary Card */}
           <section className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
             <div className="flex items-center justify-between gap-space-sm">
               <h2 className="text-title-lg text-on-surface">
                 Requisition Summary
               </h2>
-              <div className="flex items-center gap-space-xs">
-                {requisition.purchaseOrderNumber && (
-                  <span className="text-label-sm uppercase text-primary bg-primary-fixed px-space-sm py-1 rounded-lg">
-                    {requisition.purchaseOrderNumber}
-                  </span>
-                )}
-                {requisition.fiscalTag && (
-                  <span className="text-label-sm uppercase text-on-surface-variant bg-surface-container px-space-sm py-1 rounded-lg">
-                    {requisition.fiscalTag}
-                  </span>
-                )}
-              </div>
+              {requisition.purchaseOrderNumber && (
+                <span className="text-label-sm uppercase text-primary bg-primary-fixed px-space-sm py-1 rounded-lg">
+                  PO: {requisition.purchaseOrderNumber}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-space-md bg-surface-container-low p-space-md rounded-xl">
@@ -383,7 +358,7 @@ export default function RequisitionDetailsPage() {
                   Vendor
                 </span>
                 <span className="text-title-md text-on-surface truncate">
-                  {requisition.vendorName}
+                  {requisition.vendorName || '—'}
                 </span>
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -391,7 +366,7 @@ export default function RequisitionDetailsPage() {
                   Requester
                 </span>
                 <span className="text-title-md text-on-surface truncate">
-                  {requisition.requesterName}
+                  {requisition.requester.name}
                 </span>
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -399,7 +374,7 @@ export default function RequisitionDetailsPage() {
                   Department
                 </span>
                 <span className="text-title-md text-on-surface truncate">
-                  {requisition.department}
+                  {requisition.department || '—'}
                 </span>
               </div>
               <div className="flex flex-col gap-1 min-w-0">
@@ -407,30 +382,31 @@ export default function RequisitionDetailsPage() {
                   Needed-By
                 </span>
                 <span className="text-title-md text-on-surface truncate">
-                  {formatDisplayDate(requisition.neededByDate)}
+                  {requisition.neededBy
+                    ? formatDisplayDate(requisition.neededBy)
+                    : '—'}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col gap-space-xs">
-              <span className="text-label-sm uppercase text-on-surface-variant">
-                Business Justification
-              </span>
-              <p className="text-body-md text-on-surface-variant leading-relaxed">
-                {requisition.justification}
-              </p>
-            </div>
+            {requisition.description && (
+              <div className="flex flex-col gap-space-xs">
+                <span className="text-label-sm uppercase text-on-surface-variant">
+                  Description / Justification
+                </span>
+                <p className="text-body-md text-on-surface-variant leading-relaxed">
+                  {requisition.description}
+                </p>
+              </div>
+            )}
           </section>
 
-          {/* Line Items Table Card */}
+          {/* Line Items Table */}
           <section className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
             <div className="p-space-lg flex items-center justify-between">
               <h2 className="text-title-lg text-on-surface">
-                Line Items ({requisition.lineItems.length})
+                Line Items ({lineItems.length})
               </h2>
-              <span className="text-label-md text-on-surface-variant">
-                Currency: {requisition.currency ?? 'USD ($)'}
-              </span>
             </div>
 
             <div className="overflow-x-auto">
@@ -438,10 +414,10 @@ export default function RequisitionDetailsPage() {
                 <thead>
                   <tr className="bg-surface-container-low">
                     <th className="py-3 px-space-lg text-label-sm uppercase text-on-surface-variant">
-                      SKU
+                      #
                     </th>
                     <th className="py-3 px-space-md text-label-sm uppercase text-on-surface-variant">
-                      Description
+                      Item
                     </th>
                     <th className="py-3 px-space-md text-label-sm uppercase text-on-surface-variant text-right">
                       Qty
@@ -450,12 +426,12 @@ export default function RequisitionDetailsPage() {
                       Unit Price
                     </th>
                     <th className="py-3 px-space-lg text-label-sm uppercase text-on-surface-variant text-right">
-                      Subtotal
+                      Line Total
                     </th>
                   </tr>
                 </thead>
                 <tbody className="text-body-md text-on-surface">
-                  {requisition.lineItems.map((item, idx) => (
+                  {lineItems.map((item, idx) => (
                     <tr
                       key={item.id}
                       className={`hover:bg-surface-container-low/60 transition-colors ${
@@ -463,11 +439,11 @@ export default function RequisitionDetailsPage() {
                       }`}
                     >
                       <td className="py-3.5 px-space-lg text-label-md text-primary whitespace-nowrap">
-                        {item.sku}
+                        {item.lineNumber}
                       </td>
                       <td className="py-3.5 px-space-md">
                         <div className="font-medium text-on-surface">
-                          {item.name}
+                          {item.itemName}
                         </div>
                         {item.description && (
                           <div className="text-body-sm text-on-surface-variant">
@@ -475,14 +451,14 @@ export default function RequisitionDetailsPage() {
                           </div>
                         )}
                       </td>
-                      <td className="py-3.5 px-space-md text-right tabular-nums">
-                        {item.quantity}
+                      <td className="py-3.5 px-space-md text-right tabular-nums whitespace-nowrap">
+                        {item.quantity} {item.unit}
                       </td>
                       <td className="py-3.5 px-space-md text-right tabular-nums">
                         {formatCurrency(item.unitPrice)}
                       </td>
                       <td className="py-3.5 px-space-lg text-right font-semibold tabular-nums">
-                        {formatCurrency(item.quantity * item.unitPrice)}
+                        {formatCurrency(item.lineTotal)}
                       </td>
                     </tr>
                   ))}
@@ -490,200 +466,68 @@ export default function RequisitionDetailsPage() {
               </table>
             </div>
 
-            <div className="bg-surface-container-low px-space-lg py-space-md flex flex-col gap-1">
-              <div className="flex items-center justify-between text-body-sm text-on-surface-variant">
-                <span>Subtotal</span>
-                <span className="tabular-nums">
-                  {formatCurrency(requisition.subtotal)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-body-sm text-on-surface-variant">
-                <span>Estimated Tax</span>
-                <span className="tabular-nums">
-                  {formatCurrency(requisition.estimatedTax)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between pt-2 mt-1 border-t border-surface-container-high">
-                <span className="text-label-lg text-on-surface-variant">
-                  Grand Total
-                </span>
-                <span className="text-headline-md text-on-surface tabular-nums">
-                  {formatCurrency(requisition.totalAmount)}
-                </span>
-              </div>
+            <div className="bg-surface-container-low px-space-lg py-space-md flex items-center justify-between">
+              <span className="text-label-lg text-on-surface-variant">
+                Grand Total
+              </span>
+              <span className="text-headline-md text-on-surface tabular-nums">
+                {formatCurrency(requisition.totalAmount)}
+              </span>
             </div>
           </section>
         </div>
 
-        {/* Right 4 cols: Timeline & Comments */}
+        {/* Right 4 cols: Audit Timeline */}
         <div className="lg:col-span-4 flex flex-col gap-space-lg min-w-0">
-          {/* Approval & Activity Timeline */}
           <section className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
             <h2 className="text-title-lg text-on-surface">
               Approval &amp; Activity Timeline
             </h2>
-            {requisition.timeline.length === 0 ? (
+            {history.length === 0 ? (
               <p className="text-body-sm text-on-surface-variant">
                 No workflow activity recorded yet.
               </p>
             ) : (
               <div className="flex flex-col gap-space-md relative pl-6">
                 <div className="absolute left-2.5 top-2 bottom-2 w-0.5 bg-surface-container-high" />
-                {requisition.timeline.map((step) => (
-                  <div
-                    key={step.id}
-                    className="relative flex flex-col gap-0.5"
-                  >
-                    {step.state === 'completed' ? (
-                      <span className="absolute -left-6 top-1 w-5 h-5 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
-                        <Icon name="check" className="text-xs" />
-                      </span>
-                    ) : step.state === 'rejected' ? (
-                      <span className="absolute -left-6 top-1 w-5 h-5 rounded-full bg-error-container text-error flex items-center justify-center">
-                        <Icon name="close" className="text-xs" />
-                      </span>
-                    ) : step.state === 'current' ? (
-                      <span className="absolute -left-6 top-1 w-5 h-5 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center">
-                        <span className="w-2 h-2 rounded-full bg-tertiary" />
-                      </span>
-                    ) : (
-                      <span className="absolute -left-6 top-1 w-5 h-5 rounded-full bg-surface-container-high flex items-center justify-center">
-                        <span className="w-2 h-2 rounded-full bg-outline" />
-                      </span>
-                    )}
-
-                    <span
-                      className={`text-title-md ${
-                        step.state === 'current'
-                          ? 'text-tertiary'
-                          : step.state === 'rejected'
-                            ? 'text-error'
-                            : 'text-on-surface'
-                      }`}
-                    >
-                      {step.title}
+                {history.map((ev) => (
+                  <div key={ev.id} className="relative flex flex-col gap-0.5">
+                    <span className="absolute -left-6 top-1 w-5 h-5 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+                      <Icon name="check" className="text-xs" />
+                    </span>
+                    <span className="text-title-md text-on-surface">
+                      {ev.eventType.replace(/_/g, ' ')}
                     </span>
                     <span className="text-body-sm text-on-surface-variant">
-                      {step.subtitle}
+                      {ev.actor.name} ({ev.actor.role})
                     </span>
+                    {ev.comment && (
+                      <span className="text-body-sm text-on-surface italic">
+                        &ldquo;{ev.comment}&rdquo;
+                      </span>
+                    )}
                     <span className="text-label-sm text-outline mt-0.5">
-                      {formatDateTime(step.timestamp)}
+                      {formatDateTime(ev.createdAt)}
                     </span>
                   </div>
                 ))}
               </div>
             )}
-          </section>
-
-          {/* Comments Card */}
-          <section className="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
-            <div className="flex items-center justify-between">
-              <h2 className="text-title-lg text-on-surface">Comments</h2>
-              <span className="text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full tabular-nums">
-                {requisition.comments.length}
-              </span>
-            </div>
-
-            {requisition.comments.length === 0 ? (
-              <p className="text-body-sm text-on-surface-variant">
-                No comments yet. Start an internal discussion below.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-space-md">
-                {requisition.comments.map((comment) => (
-                  <div
-                    key={comment.id}
-                    className="bg-surface-container-low p-space-md rounded-xl flex flex-col gap-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-title-md text-on-surface">
-                        {comment.authorName}
-                        {comment.authorRole ? ` (${comment.authorRole})` : ''}
-                      </span>
-                      <span className="text-label-sm text-outline shrink-0">
-                        {formatDateTime(comment.timestamp)}
-                      </span>
-                    </div>
-                    <p className="text-body-sm text-on-surface-variant">
-                      {comment.body}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <form
-              className="flex flex-col gap-space-sm pt-space-xs"
-              onSubmit={onPostComment}
-              noValidate
-            >
-              <TextareaInput
-                rows={2}
-                placeholder="Add an internal note or question..."
-                aria-label="Add comment"
-                hasError={Boolean(commentForm.formState.errors.body)}
-                {...commentForm.register('body')}
-              />
-              {commentForm.formState.errors.body && (
-                <p className="text-label-sm text-error" role="alert">
-                  {commentForm.formState.errors.body.message}
-                </p>
-              )}
-              <div className="flex justify-end">
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  size="sm"
-                  disabled={commentForm.formState.isSubmitting}
-                >
-                  {commentForm.formState.isSubmitting
-                    ? 'Posting...'
-                    : 'Post Comment'}
-                </Button>
-              </div>
-            </form>
           </section>
         </div>
       </div>
 
-      {/* Reason Modal for Reject / Request Changes / Cancel */}
       <ActionReasonModal
-        open={reasonModal !== null}
-        onClose={() => setReasonModal(null)}
-        title={
-          reasonModal === 'REJECT'
-            ? `Reject ${requisition.requisitionNumber}`
-            : reasonModal === 'REQUEST_CHANGES'
-              ? `Request Changes on ${requisition.requisitionNumber}`
-              : `Cancel ${requisition.requisitionNumber}`
-        }
-        subtitle={
-          reasonModal === 'REJECT'
-            ? 'Provide a clear rejection reason recorded in the audit log.'
-            : reasonModal === 'REQUEST_CHANGES'
-              ? 'Describe the revisions needed before resubmission.'
-              : 'Provide a reason for cancelling this requisition.'
-        }
-        label={
-          reasonModal === 'REJECT'
-            ? 'Rejection Reason'
-            : reasonModal === 'REQUEST_CHANGES'
-              ? 'Requested Changes'
-              : 'Cancellation Reason'
-        }
+        open={rejectModalOpen}
+        onClose={() => setRejectModalOpen(false)}
+        title={`Reject ${requisition.requisitionNumber}`}
+        subtitle="Provide a clear rejection reason recorded in the audit log."
+        label="Rejection Reason"
         placeholder="Enter details..."
-        confirmLabel={
-          reasonModal === 'REJECT'
-            ? 'Confirm Rejection'
-            : reasonModal === 'REQUEST_CHANGES'
-              ? 'Send Change Request'
-              : 'Confirm Cancellation'
-        }
-        confirmVariant={
-          reasonModal === 'REQUEST_CHANGES' ? 'primary-container' : 'danger'
-        }
+        confirmLabel="Confirm Rejection"
+        confirmVariant="danger"
         submitting={busyAction !== null}
-        onConfirm={(reason) => void handleReasonConfirm(reason)}
+        onConfirm={(reason) => void handleRejectConfirm(reason)}
       />
     </div>
   );

@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Bar,
+  BarChart,
   CartesianGrid,
   Cell,
-  ComposedChart,
-  Line,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -17,13 +16,13 @@ import {
 import Link from 'next/link';
 import { RouteGuard } from '@/src/components/layout';
 import { analyticsService, getErrorMessage } from '@/src/services/api';
-import {
-  ANALYTICS_DATE_RANGE_LABELS,
-  type AnalyticsDashboardData,
-  type AnalyticsDateRange,
+import type {
+  OverdueCommitmentsPage,
+  SpendResult,
+  StatusDistribution,
+  TrendsResult,
 } from '@/src/types';
 import {
-  AlertSeverityBadge,
   Button,
   EmptyState,
   ErrorState,
@@ -31,6 +30,7 @@ import {
   KpiCard,
   LoadingKpiGridSkeleton,
   LoadingTableSkeleton,
+  PriorityBadge,
   useToast,
 } from '@/src/components/ui';
 import {
@@ -38,51 +38,59 @@ import {
   formatCurrency,
   formatInteger,
 } from '@/src/lib/format';
-import { formatDateTime } from '@/src/lib/dates';
+import { formatDisplayDate } from '@/src/lib/dates';
 import { triggerFileDownload } from '@/src/lib/csv';
 
-const DATE_RANGES: AnalyticsDateRange[] = [
-  'LAST_30_DAYS',
-  'LAST_90_DAYS',
-  'YEAR_TO_DATE',
-  'LAST_12_MONTHS',
+const WEEK_OPTIONS = [4, 8, 12, 26] as const;
+
+const CHART_COLORS = [
+  '#004ac6',
+  '#006a6a',
+  '#7c4dff',
+  '#d97706',
+  '#dc2626',
+  '#434655',
 ];
 
 function AnalyticsDashboardContent() {
   const { showToast } = useToast();
 
-  const [dateRange, setDateRange] = useState<AnalyticsDateRange>('LAST_90_DAYS');
-  const [rangeMenuOpen, setRangeMenuOpen] = useState(false);
-  const [data, setData] = useState<AnalyticsDashboardData | null>(null);
+  const [weeks, setWeeks] = useState<number>(8);
+  const [trends, setTrends] = useState<TrendsResult | null>(null);
+  const [spend, setSpend] = useState<SpendResult | null>(null);
+  const [distribution, setDistribution] = useState<StatusDistribution | null>(
+    null
+  );
+  const [overdue, setOverdue] = useState<OverdueCommitmentsPage | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
-
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setRangeMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await analyticsService.getOverview(dateRange);
-      setData(response.data);
+      const [trendsRes, spendRes, distRes, overdueRes] = await Promise.all([
+        analyticsService.trends(weeks),
+        analyticsService.spend(weeks, 6),
+        analyticsService.statusDistribution('active'),
+        analyticsService.overdueCommitments(1, 5),
+      ]);
+      setTrends(trendsRes.data);
+      setSpend(spendRes.data);
+      setDistribution(distRes.data);
+      setOverdue(overdueRes.data);
     } catch (err) {
-      setData(null);
+      setTrends(null);
+      setSpend(null);
+      setDistribution(null);
+      setOverdue(null);
       setError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [dateRange]);
+  }, [weeks]);
 
   useEffect(() => {
     void loadAnalytics();
@@ -91,13 +99,13 @@ function AnalyticsDashboardContent() {
   const handleDownloadReport = async () => {
     setDownloading(true);
     try {
-      const blob = await analyticsService.downloadReport(dateRange);
+      const blob = await analyticsService.exportOpenCommitments();
       triggerFileDownload(
         blob,
-        `procurement-analytics-${dateRange.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`
+        `open-commitments-${new Date().toISOString().slice(0, 10)}.csv`
       );
       showToast({
-        message: 'Procurement analytics report downloaded.',
+        message: 'Open commitments CSV report downloaded.',
         tone: 'success',
       });
     } catch (err) {
@@ -116,9 +124,9 @@ function AnalyticsDashboardContent() {
             <span className="text-label-sm uppercase tracking-wider text-primary bg-primary-fixed px-space-sm py-space-xs rounded-full">
               Analytics
             </span>
-            {data?.updatedAt && (
+            {spend && (
               <span className="text-body-sm text-on-surface-variant">
-                Updated {formatDateTime(data.updatedAt)}
+                {formatDisplayDate(spend.from)} – {formatDisplayDate(spend.to)}
               </span>
             )}
           </div>
@@ -128,50 +136,23 @@ function AnalyticsDashboardContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-space-sm">
-          {/* Date Range Dropdown */}
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              onClick={() => setRangeMenuOpen((prev) => !prev)}
-              aria-expanded={rangeMenuOpen}
-              className="flex items-center gap-space-sm bg-surface-container-lowest text-on-surface px-space-md py-space-sm rounded-xl shadow-sm hover:bg-surface-container-low transition-colors cursor-pointer"
+          <div className="relative">
+            <select
+              aria-label="Select analytics window"
+              value={weeks}
+              onChange={(e) => setWeeks(Number(e.target.value))}
+              className="h-10 pl-3 pr-9 rounded-xl bg-surface-container-lowest text-on-surface text-label-lg shadow-sm appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
-              <Icon
-                name="calendar_today"
-                className="text-on-surface-variant text-lg"
-              />
-              <span className="text-label-lg whitespace-nowrap">
-                {ANALYTICS_DATE_RANGE_LABELS[dateRange]}
-              </span>
-              <Icon
-                name="expand_more"
-                className="text-on-surface-variant text-lg"
-              />
-            </button>
-            {rangeMenuOpen && (
-              <div className="absolute right-0 mt-space-xs w-48 bg-surface-container-lowest rounded-xl shadow-lg z-30 py-space-xs">
-                {DATE_RANGES.map((range) => {
-                  const active = dateRange === range;
-                  return (
-                    <button
-                      key={range}
-                      type="button"
-                      onClick={() => {
-                        setDateRange(range);
-                        setRangeMenuOpen(false);
-                      }}
-                      className={`w-full text-left px-space-md py-space-sm text-body-sm transition-colors cursor-pointer ${
-                        active
-                          ? 'text-primary font-semibold bg-primary-fixed/40'
-                          : 'text-on-surface hover:bg-surface-container-low'
-                      }`}
-                    >
-                      {ANALYTICS_DATE_RANGE_LABELS[range]}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+              {WEEK_OPTIONS.map((w) => (
+                <option key={w} value={w}>
+                  Last {w} Weeks
+                </option>
+              ))}
+            </select>
+            <Icon
+              name="expand_more"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-lg pointer-events-none"
+            />
           </div>
 
           <Button
@@ -180,7 +161,7 @@ function AnalyticsDashboardContent() {
             disabled={downloading}
             onClick={() => void handleDownloadReport()}
           >
-            {downloading ? 'Exporting...' : 'Download Report'}
+            {downloading ? 'Exporting...' : 'Export Open Commitments'}
           </Button>
         </div>
       </div>
@@ -196,15 +177,15 @@ function AnalyticsDashboardContent() {
         <ErrorState
           title="Unable to load Procurement Analytics"
           message={error}
-          endpoint={`GET /analytics/overview?range=${dateRange}`}
+          endpoint="GET /analytics/*"
           onRetry={() => void loadAnalytics()}
         />
-      ) : !data ? (
+      ) : !spend || !trends || !distribution ? (
         <div className="bg-surface-container-lowest rounded-card shadow-sm">
           <EmptyState
             icon="bar_chart"
             title="No analytics data available"
-            description="Once purchase requisitions and purchase orders are processed, spend trends and cycle-time metrics will appear here."
+            description="Once purchase requisitions and orders are processed, spend trends and commitment metrics will appear here."
           />
         </div>
       ) : (
@@ -215,101 +196,61 @@ function AnalyticsDashboardContent() {
               variant="analytics"
               radius="card"
               decorativeGlowTone="primary"
-              label="Total Spend"
-              value={formatCurrency(data.kpis.totalSpend)}
+              label="Committed Spend"
+              value={formatCurrency(spend.summary.committed)}
               icon="payments"
               iconTone="primary"
-              badge={
-                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-primary-fixed text-primary text-label-sm">
-                  <Icon name="trending_up" className="text-sm" />
-                  {data.kpis.totalSpendDelta}
-                </span>
-              }
-              subtext={data.kpis.priorSpendComparison}
+              subtext={`${formatInteger(spend.summary.orders)} orders`}
             />
             <KpiCard
               variant="analytics"
               radius="card"
               decorativeGlowTone="secondary"
-              label="Avg. Cycle Time"
-              value={`${data.kpis.avgCycleTimeDays.toFixed(1)} Days`}
-              icon="schedule"
+              label="Received Value"
+              value={formatCurrency(spend.summary.received)}
+              icon="local_shipping"
               iconTone="secondary"
-              badge={
-                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-primary-fixed text-primary text-label-sm">
-                  <Icon name="trending_down" className="text-sm" />
-                  {data.kpis.cycleTimeDelta}
-                </span>
-              }
-              subtext={`Target SLA: ${data.kpis.targetSlaDays.toFixed(1)} Days`}
+              subtext={`${formatCurrency(spend.summary.outstanding)} outstanding`}
             />
             <KpiCard
               variant="analytics"
               radius="card"
               decorativeGlowTone="primary"
-              label="On-Time Delivery"
-              value={`${data.kpis.onTimeDeliveryPct.toFixed(1)}%`}
-              icon="local_shipping"
+              label="Approved Requisitions"
+              value={formatInteger(trends.totals.approved)}
+              icon="check_circle"
               iconTone="primary"
-              badge={
-                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-primary-fixed text-primary text-label-sm">
-                  <Icon name="check_circle" className="text-sm" />
-                  {data.kpis.onTimeDeliveryDelta}
-                </span>
-              }
-              subtext={data.kpis.onScheduleSummary}
+              subtext={`${formatInteger(trends.totals.submitted)} submitted • ${formatInteger(trends.totals.rejected)} rejected`}
             />
             <KpiCard
               variant="analytics"
               radius="card"
               decorativeGlowTone="error"
-              label="Overdue Approvals"
-              value={formatInteger(data.kpis.overdueApprovalsCount)}
+              label="Overdue Commitments"
+              value={formatInteger(overdue?.summary.requisitions ?? 0)}
               icon="warning"
               iconTone="error"
-              badge={
-                <span className="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-error-container text-on-error-container text-label-sm">
-                  <span className="w-1.5 h-1.5 rounded-full bg-error" />
-                  Action Needed
-                </span>
-              }
-              subtext={data.kpis.oldestPendingLabel}
+              subtext={formatCurrency(overdue?.summary.outstandingValue ?? 0)}
             />
           </div>
 
           {/* Middle Row: 2 Recharts Chart Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter mb-space-xl">
-            {/* Left Chart: Monthly Spend vs. Budget (7 cols) */}
+            {/* Left Chart: Weekly Committed Spend (7 cols) */}
             <div className="lg:col-span-7 bg-surface-container-lowest rounded-card p-space-lg shadow-sm flex flex-col justify-between">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-lg">
-                <div>
-                  <h2 className="text-headline-sm text-on-surface">
-                    Monthly Spend vs. Budget
-                  </h2>
-                  <p className="text-body-sm text-on-surface-variant">
-                    Actual expenditure compared against allocated monthly cap
-                  </p>
-                </div>
-                <div className="flex items-center gap-space-md">
-                  <div className="flex items-center gap-space-xs">
-                    <span className="w-2.5 h-2.5 rounded-full bg-primary" />
-                    <span className="text-label-md text-on-surface-variant">
-                      Actual Spend
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-space-xs">
-                    <span className="w-2.5 h-2.5 rounded-full bg-outline" />
-                    <span className="text-label-md text-on-surface-variant">
-                      Budget
-                    </span>
-                  </div>
-                </div>
+              <div className="mb-space-lg">
+                <h2 className="text-headline-sm text-on-surface">
+                  Weekly Committed Spend
+                </h2>
+                <p className="text-body-sm text-on-surface-variant">
+                  Total ordered commitment value per week
+                </p>
               </div>
 
               <div className="w-full h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <ComposedChart
-                    data={data.monthlySpend}
+                  <BarChart
+                    data={spend.weekly}
                     margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid
@@ -318,7 +259,7 @@ function AnalyticsDashboardContent() {
                       vertical={false}
                     />
                     <XAxis
-                      dataKey="month"
+                      dataKey="weekStart"
                       axisLine={{ stroke: '#c3c6d7' }}
                       tickLine={false}
                       tick={{ fill: '#434655', fontSize: 11 }}
@@ -343,51 +284,42 @@ function AnalyticsDashboardContent() {
                       }}
                     />
                     <Bar
-                      dataKey="actualSpend"
-                      name="Actual Spend"
+                      dataKey="committed"
+                      name="Committed Spend"
                       fill="#004ac6"
                       radius={[6, 6, 0, 0]}
                       barSize={32}
                     />
-                    <Line
-                      type="monotone"
-                      dataKey="budgetCap"
-                      name="Budget Cap"
-                      stroke="#737686"
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#ffffff', stroke: '#737686', strokeWidth: 2 }}
-                    />
-                  </ComposedChart>
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* Right Chart: Spend by Category (5 cols) */}
+            {/* Right Chart: Spend by Department (5 cols) */}
             <div className="lg:col-span-5 bg-surface-container-lowest rounded-card p-space-lg shadow-sm flex flex-col justify-between">
               <div className="mb-space-md">
                 <h2 className="text-headline-sm text-on-surface">
-                  Spend by Category
+                  Spend by Department
                 </h2>
                 <p className="text-body-sm text-on-surface-variant">
-                  Distribution across core procurement categories
+                  Top departments by committed spend
                 </p>
               </div>
 
-              {data.categorySpend.length === 0 ? (
+              {spend.byDepartment.length === 0 ? (
                 <EmptyState
                   icon="pie_chart"
-                  title="No category spend data"
-                  description="Category spend breakdown will appear once spend is recorded."
+                  title="No department spend data"
+                  description="Department spend breakdown will appear once orders are placed."
                 />
               ) : (
                 <div className="flex flex-col sm:flex-row items-center gap-space-lg my-auto">
-                  {/* Donut Chart (Recharts) */}
                   <div className="relative w-44 h-44 shrink-0">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={data.categorySpend}
-                          dataKey="amount"
+                          data={spend.byDepartment}
+                          dataKey="committed"
                           nameKey="name"
                           cx="50%"
                           cy="50%"
@@ -396,8 +328,11 @@ function AnalyticsDashboardContent() {
                           paddingAngle={3}
                           stroke="none"
                         >
-                          {data.categorySpend.map((entry) => (
-                            <Cell key={entry.name} fill={entry.colorHex} />
+                          {spend.byDepartment.map((entry, idx) => (
+                            <Cell
+                              key={entry.name}
+                              fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                            />
                           ))}
                         </Pie>
                         <Tooltip
@@ -412,41 +347,49 @@ function AnalyticsDashboardContent() {
                         Total
                       </span>
                       <span className="text-title-lg text-on-surface tabular-nums">
-                        {formatCompactCurrency(data.kpis.totalSpend)}
+                        {formatCompactCurrency(spend.summary.committed)}
                       </span>
                     </div>
                   </div>
 
-                  {/* Category Breakdown Bars */}
-                  <div className="flex-1 w-full flex flex-col gap-space-md">
-                    {data.categorySpend.map((cat) => (
-                      <div key={cat.name}>
-                        <div className="flex items-center justify-between gap-space-xs mb-space-xs">
-                          <span className="text-label-lg text-on-surface truncate">
-                            {cat.name}
-                          </span>
-                          <span className="text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">
-                            {formatCurrency(cat.amount)} ({cat.percentage}%)
-                          </span>
+                  <div className="flex-1 w-full flex flex-col gap-space-sm">
+                    {spend.byDepartment.map((dept, idx) => {
+                      const pct =
+                        spend.summary.committed > 0
+                          ? Math.round(
+                              (dept.committed / spend.summary.committed) * 100
+                            )
+                          : 0;
+                      const color = CHART_COLORS[idx % CHART_COLORS.length];
+                      return (
+                        <div key={dept.name}>
+                          <div className="flex items-center justify-between gap-space-xs mb-1">
+                            <span className="text-label-lg text-on-surface truncate">
+                              {dept.name || 'Unassigned'}
+                            </span>
+                            <span className="text-label-md text-on-surface-variant tabular-nums whitespace-nowrap">
+                              {formatCurrency(dept.committed)} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                            <div
+                              className="h-2 rounded-full"
+                              style={{
+                                width: `${pct}%`,
+                                backgroundColor: color,
+                              }}
+                            />
+                          </div>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-surface-container overflow-hidden">
-                          <div
-                            className="h-2 rounded-full"
-                            style={{
-                              width: `${Math.min(100, Math.max(0, cat.percentage))}%`,
-                              backgroundColor: cat.colorHex,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Bottom Row: Overdue & Bottleneck Alerts */}
+          {/* Bottom Row: Overdue Commitments */}
           <div className="bg-surface-container-lowest rounded-card p-space-lg shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
               <div className="flex items-center gap-space-sm">
@@ -455,11 +398,11 @@ function AnalyticsDashboardContent() {
                 </span>
                 <div>
                   <h2 className="text-headline-sm text-on-surface">
-                    Overdue &amp; Bottleneck Alerts
+                    Overdue Commitments
                   </h2>
                   <p className="text-body-sm text-on-surface-variant">
-                    {data.alerts.length} urgent item(s) requiring immediate
-                    procurement intervention
+                    {overdue?.summary.requisitions ?? 0} overdue ordered
+                    requisition(s)
                   </p>
                 </div>
               </div>
@@ -472,44 +415,38 @@ function AnalyticsDashboardContent() {
               </Link>
             </div>
 
-            {data.alerts.length === 0 ? (
+            {!overdue || overdue.items.length === 0 ? (
               <p className="text-body-sm text-on-surface-variant py-space-md">
-                No overdue approvals or delivery bottlenecks detected for this
-                period.
+                No overdue commitments detected right now.
               </p>
             ) : (
               <div className="flex flex-col gap-space-sm">
-                {data.alerts.map((alert) => {
-                  const targetHref =
-                    alert.referenceType === 'PURCHASE_ORDER'
-                      ? `/receiving?po=${encodeURIComponent(alert.referenceId)}`
-                      : `/requisitions/${encodeURIComponent(alert.referenceId)}`;
-                  return (
-                    <div
-                      key={alert.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors"
-                    >
-                      <div className="flex items-start sm:items-center gap-space-md min-w-0">
-                        <AlertSeverityBadge severity={alert.severity} />
-                        <div className="min-w-0">
-                          <p className="text-title-md text-on-surface truncate">
-                            {alert.title}
-                          </p>
-                          <p className="text-body-sm text-on-surface-variant truncate">
-                            {alert.subtitle}
-                          </p>
-                        </div>
+                {overdue.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors"
+                  >
+                    <div className="flex items-start sm:items-center gap-space-md min-w-0">
+                      <PriorityBadge priority={item.priority} />
+                      <div className="min-w-0">
+                        <p className="text-title-md text-on-surface truncate">
+                          {item.requisitionNumber} — {item.title}
+                        </p>
+                        <p className="text-body-sm text-on-surface-variant truncate">
+                          {item.vendorName} • {item.daysOverdue}d overdue •{' '}
+                          {formatCurrency(item.outstandingValue)} outstanding
+                        </p>
                       </div>
-                      <Link
-                        href={targetHref}
-                        className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container-lowest text-primary text-label-lg shadow-sm hover:bg-primary hover:text-on-primary transition-colors shrink-0 self-start sm:self-center"
-                      >
-                        View
-                        <Icon name="chevron_right" className="text-base" />
-                      </Link>
                     </div>
-                  );
-                })}
+                    <Link
+                      href={`/requisitions/${encodeURIComponent(item.id)}`}
+                      className="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-surface-container-lowest text-primary text-label-lg shadow-sm hover:bg-primary hover:text-on-primary transition-colors shrink-0 self-start sm:self-center"
+                    >
+                      View
+                      <Icon name="chevron_right" className="text-base" />
+                    </Link>
+                  </div>
+                ))}
               </div>
             )}
           </div>

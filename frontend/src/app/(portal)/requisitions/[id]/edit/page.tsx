@@ -5,11 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { RouteGuard } from '@/src/components/layout';
 import { RequisitionForm } from '@/src/components/requisitions/RequisitionForm';
-import {
-  ErrorState,
-  Icon,
-  LoadingTableSkeleton,
-} from '@/src/components/ui';
+import { ErrorState, Icon, LoadingTableSkeleton } from '@/src/components/ui';
 import { getErrorMessage, requisitionsService } from '@/src/services/api';
 import { canEditRequisition } from '@/src/lib/requisitionStatus';
 import type { Requisition } from '@/src/types';
@@ -25,7 +21,7 @@ function EditRequisitionContent() {
     setLoading(true);
     setError(null);
     try {
-      const response = await requisitionsService.getById(id);
+      const response = await requisitionsService.get(id);
       setRequisition(response.data);
     } catch (err) {
       setRequisition(null);
@@ -68,8 +64,7 @@ function EditRequisitionContent() {
           Requisition Cannot Be Edited
         </h2>
         <p className="text-body-md text-on-surface-variant">
-          Only requisitions in <strong>Draft</strong> or{' '}
-          <strong>Changes Requested</strong> status can be edited.
+          Only requisitions in <strong>Draft</strong> status can be edited.
         </p>
         <Link
           href={`/requisitions/${encodeURIComponent(requisition.id)}`}
