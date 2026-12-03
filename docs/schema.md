@@ -3,6 +3,7 @@
 Answer each of these, in your own words.
 
 - Table by table: what columns and types does each one have?
+
 ## 1. Users (`users`)
 
 This table stores the application's user accounts and role information.
@@ -129,6 +130,7 @@ The schema uses UUIDs for primary identifiers, ENUMs for controlled values, DECI
 
 
 - Which relationships are one-to-many, and which are many-to-many?
+
 The database mainly uses one-to-many relationships to represent users, requisitions, line items, approvals, receipts, and audit records.
 
 **One-to-Many Relationships:**
@@ -159,6 +161,7 @@ This structure supports partial deliveries while maintaining a clear record of w
 
 
 - Which constraints are enforced by the database, and which by application code — and why did you draw the line there?
+
 The system uses both database-level constraints and application-level validation to maintain data integrity and enforce business rules.
 
 **Database-level constraints:**
@@ -194,6 +197,7 @@ Using both layers provides defense in depth: the backend controls what users are
 
 
 - What did you deliberately denormalise?
+
 I deliberately denormalised a few fields in the database to preserve historical information and improve data consistency.
 
 The main example is the audit history. In the `RequisitionAuditEvent` table, I store `actorName` and `actorRole` along with `actorId`. Similarly, the `RequisitionReceipt` table stores `receiverName` and `receiverRole`, and the `RequisitionAlertDismissal` table stores `dismisserName` and `dismisserRole`.
@@ -208,6 +212,7 @@ I accepted this limited duplication because it supports historical accuracy, eff
 
 
 - What would break first if this had 100x the data?
+
 If the system had 100 times more data and users, I would expect database query performance to become the first major challenge. As the number of requisitions, line items, audit events, and receipts increases, dashboard summaries, analytics, search, and filtering could become slower.
 
 The audit history table could grow particularly quickly because every important workflow action creates a new record. Queries that retrieve complete histories or calculate analytics over large datasets may require more time and resources.
