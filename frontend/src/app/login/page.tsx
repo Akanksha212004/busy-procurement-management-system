@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Suspense, useState } from 'react';
@@ -21,6 +20,8 @@ import {
   useToast,
 } from '@/src/components/ui';
 
+type PortalRole = 'REQUESTER' | 'APPROVER';
+
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -28,6 +29,8 @@ function LoginPageContent() {
   const { showToast } = useToast();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [loginRoleFocus, setLoginRoleFocus] = useState<PortalRole>('REQUESTER');
+  const [signupRole, setSignupRole] = useState<PortalRole>('REQUESTER');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -79,16 +82,24 @@ function LoginPageContent() {
         email: values.email,
         department: values.department,
         password: values.password,
-      });
+        role: signupRole,
+      } as RegisterFormValues & { role: PortalRole });
 
       await refreshSession();
 
       showToast({
-        message: 'Your requester account has been created.',
+        message:
+          signupRole === 'APPROVER'
+            ? 'Your approver account has been created.'
+            : 'Your requester account has been created.',
         tone: 'success',
       });
 
-      router.replace('/dashboard/requester');
+      router.replace(
+        signupRole === 'APPROVER'
+          ? '/dashboard/approver'
+          : '/dashboard/requester'
+      );
     } catch (error) {
       setAuthError(getErrorMessage(error, 'Account creation failed.'));
     }
@@ -117,8 +128,8 @@ function LoginPageContent() {
             </h1>
             <p className="mt-space-xs text-body-sm text-on-surface-variant">
               {mode === 'login'
-                ? 'Sign in to manage your purchase requests.'
-                : 'Register as a requester to submit purchase requests.'}
+                ? 'Sign in with your Requester or Approver credentials.'
+                : 'Choose a role and create an account to get started.'}
             </p>
           </header>
 
@@ -167,52 +178,120 @@ function LoginPageContent() {
           )}
 
           {mode === 'login' ? (
-            <form className="flex flex-col gap-space-md" onSubmit={onLogin} noValidate>
-              <FormField label="Email address" htmlFor="login-email" error={loginForm.formState.errors.email?.message}>
-                <TextInput
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
-                  leadingIcon="mail"
-                  placeholder="Enter your email"
-                  hasError={Boolean(loginForm.formState.errors.email)}
-                  {...loginForm.register('email')}
-                />
-              </FormField>
+            <>
+              <div className="mb-space-md">
+                <span className="mb-space-xs block text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  Signing in as
+                </span>
+                <div className="grid grid-cols-2 gap-space-xs rounded-xl bg-surface-container p-1">
+                  <button
+                    type="button"
+                    onClick={() => setLoginRoleFocus('REQUESTER')}
+                    className={`rounded-lg py-1.5 text-label-md ${
+                      loginRoleFocus === 'REQUESTER'
+                        ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                        : 'text-on-surface-variant'
+                    }`}
+                  >
+                    Requester
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLoginRoleFocus('APPROVER')}
+                    className={`rounded-lg py-1.5 text-label-md ${
+                      loginRoleFocus === 'APPROVER'
+                        ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                        : 'text-on-surface-variant'
+                    }`}
+                  >
+                    Approver
+                  </button>
+                </div>
+              </div>
 
-              <FormField label="Password" htmlFor="login-password" error={loginForm.formState.errors.password?.message}>
-                <TextInput
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  leadingIcon="lock"
-                  placeholder="Enter your password"
-                  hasError={Boolean(loginForm.formState.errors.password)}
-                  trailingSlot={
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility">
-                      <Icon name={showPassword ? 'visibility_off' : 'visibility'} />
-                    </button>
-                  }
-                  {...loginForm.register('password')}
-                />
-              </FormField>
+              <form className="flex flex-col gap-space-md" onSubmit={onLogin} noValidate>
+                <FormField label="Email address" htmlFor="login-email" error={loginForm.formState.errors.email?.message}>
+                  <TextInput
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    leadingIcon="mail"
+                    placeholder={
+                      loginRoleFocus === 'APPROVER'
+                        ? 'Enter approver email'
+                        : 'Enter requester email'
+                    }
+                    hasError={Boolean(loginForm.formState.errors.email)}
+                    {...loginForm.register('email')}
+                  />
+                </FormField>
 
-              <label className="flex cursor-pointer items-center gap-space-sm">
-                <input type="checkbox" className="h-4 w-4 accent-primary-container" {...loginForm.register('rememberMe')} />
-                <span className="text-body-sm text-on-surface-variant">Remember me</span>
-              </label>
+                <FormField label="Password" htmlFor="login-password" error={loginForm.formState.errors.password?.message}>
+                  <TextInput
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    leadingIcon="lock"
+                    placeholder="Enter your password"
+                    hasError={Boolean(loginForm.formState.errors.password)}
+                    trailingSlot={
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility">
+                        <Icon name={showPassword ? 'visibility_off' : 'visibility'} />
+                      </button>
+                    }
+                    {...loginForm.register('password')}
+                  />
+                </FormField>
 
-              <button
-                type="submit"
-                disabled={loginForm.formState.isSubmitting || !backendConfigured}
-                className="mt-space-xs flex h-[44px] w-full items-center justify-center gap-space-sm rounded-xl bg-primary-container text-label-lg text-on-primary shadow-sm disabled:opacity-60"
-              >
-                {loginForm.formState.isSubmitting ? 'Signing in...' : 'Sign in'}
-                <Icon name="arrow_forward" />
-              </button>
-            </form>
+                <label className="flex cursor-pointer items-center gap-space-sm">
+                  <input type="checkbox" className="h-4 w-4 accent-primary-container" {...loginForm.register('rememberMe')} />
+                  <span className="text-body-sm text-on-surface-variant">Remember me</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={loginForm.formState.isSubmitting || !backendConfigured}
+                  className="mt-space-xs flex h-[44px] w-full items-center justify-center gap-space-sm rounded-xl bg-primary-container text-label-lg text-on-primary shadow-sm disabled:opacity-60"
+                >
+                  {loginForm.formState.isSubmitting
+                    ? 'Signing in...'
+                    : `Sign in as ${loginRoleFocus === 'APPROVER' ? 'Approver' : 'Requester'}`}
+                  <Icon name="arrow_forward" />
+                </button>
+              </form>
+            </>
           ) : (
             <form className="flex flex-col gap-space-md" onSubmit={onRegister} noValidate>
+              <div>
+                <span className="mb-space-xs block text-label-sm uppercase tracking-wider text-on-surface-variant">
+                  Account role
+                </span>
+                <div className="grid grid-cols-2 gap-space-xs rounded-xl bg-surface-container p-1">
+                  <button
+                    type="button"
+                    onClick={() => setSignupRole('REQUESTER')}
+                    className={`rounded-lg py-1.5 text-label-md ${
+                      signupRole === 'REQUESTER'
+                        ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                        : 'text-on-surface-variant'
+                    }`}
+                  >
+                    Requester
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSignupRole('APPROVER')}
+                    className={`rounded-lg py-1.5 text-label-md ${
+                      signupRole === 'APPROVER'
+                        ? 'bg-surface-container-lowest text-on-surface shadow-sm'
+                        : 'text-on-surface-variant'
+                    }`}
+                  >
+                    Approver
+                  </button>
+                </div>
+              </div>
+
               <FormField label="Full name" htmlFor="register-name" error={registerForm.formState.errors.name?.message}>
                 <TextInput
                   id="register-name"
@@ -266,16 +345,14 @@ function LoginPageContent() {
                 />
               </FormField>
 
-              <p className="text-xs text-on-surface-variant">
-                New accounts are registered with the Requester role.
-              </p>
-
               <button
                 type="submit"
                 disabled={registerForm.formState.isSubmitting || !backendConfigured}
                 className="mt-space-xs flex h-[44px] w-full items-center justify-center gap-space-sm rounded-xl bg-primary-container text-label-lg text-on-primary shadow-sm disabled:opacity-60"
               >
-                {registerForm.formState.isSubmitting ? 'Creating account...' : 'Create account'}
+                {registerForm.formState.isSubmitting
+                  ? 'Creating account...'
+                  : `Create ${signupRole === 'APPROVER' ? 'Approver' : 'Requester'} account`}
                 <Icon name="arrow_forward" />
               </button>
             </form>
