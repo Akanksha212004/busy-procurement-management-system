@@ -18,7 +18,7 @@ Please use the demo credentials below to explore the application.
 | Role | Email | Password |
 |------|-------|----------|
 | REQUESTER | akankshayadav212004@gmail.com | Kajal*1307 |
-| APPROVER | | |
+| APPROVER | seema212004@gmail.com | Approver*1307 |
 
 ## Stack
 
@@ -36,7 +36,7 @@ Mark each honestly. Partial is fine — say what is partial.
 | # | Goal | Status | Notes |
 |---|------|--------|-------|
 | 1 | User authentication and session management | Done | Login, logout, and authenticated user handling. |
-| 2 | Role-based access control | Partial | Separate REQUESTER and APPROVER permissions but due to less time the UI lacks the APPROVER panel. |
+| 2 | Role-based access control | Done | Separate REQUESTER and APPROVER permissions. |
 | 3 | Create and manage purchase requisitions | Done | Requisition creation, draft management, editing, and submission. |
 | 4 | Requisition approval workflow | Done | Approvers can review, approve, or reject assigned requests. |
 | 5 | Requisition status and history tracking | Done | Status transitions and requisition history. |
